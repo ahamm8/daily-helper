@@ -60,6 +60,10 @@ export default function TodayScreen() {
         <Chips options={LEVELS} value={level} onChange={changeLevel} />
       </View>
 
+      {loading && !data && (
+        <Text style={styles.muted}>Loading… the first open of the day can take up to a minute while the server wakes up.</Text>
+      )}
+
       {error && <Text style={styles.error}>{error}</Text>}
 
       {data?.notes.map((note) => (

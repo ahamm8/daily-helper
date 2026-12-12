@@ -1,14 +1,21 @@
-import { BACKEND_URL } from './config';
+import { API_KEY, BACKEND_URL } from './config';
+
+const TIMEOUT_MS = 90000;
 
 async function request(path, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let response;
   try {
     response = await fetch(BACKEND_URL + path, {
-      headers: { 'Content-Type': 'application/json' },
       ...options,
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
+      signal: controller.signal,
     });
   } catch {
-    throw new Error(`Can't reach the server at ${BACKEND_URL}. Is it running?`);
+    throw new Error(`Can't reach the server at ${BACKEND_URL}. Check your connection and try again.`);
+  } finally {
+    clearTimeout(timer);
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
