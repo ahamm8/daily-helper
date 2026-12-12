@@ -35,3 +35,9 @@ EE student. Knows Python and Java better than JavaScript. Must understand every 
 - Run API for the phone: `.venv\Scripts\python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload`
 - Tests: `.venv\Scripts\python -m pytest`
 - API docs in a browser: `http://<PC-LAN-IP>:8000/docs`
+
+## Commands (PowerShell, from `frontend/`)
+
+- Start Expo, then scan the QR code with the iPhone camera: `npx expo start`
+- Backend URL lives only in `frontend/config.js`. Update it if the PC's LAN IP changes.
+- `frontend/constants.js` mirrors the backend's type/color lists in `backend/picker.py`. Keep them in sync.
