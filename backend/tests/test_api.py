@@ -3,7 +3,6 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-import db
 import weather
 from picker import Weather
 from main import app
@@ -13,7 +12,8 @@ SHIRT = {"name": "Gray tee", "type": "top", "color": "gray", "warmth": 2, "forma
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
+    monkeypatch.delenv("API_KEY", raising=False)
     with TestClient(app) as c:
         yield c
 
@@ -102,3 +102,15 @@ def test_wear_then_laundry(client):
 
     assert client.post("/laundry").json() == {"cleaned": 1}
     assert all(i["clean"] for i in client.get("/items").json())
+
+
+def test_health_is_public_and_checks_db(client, monkeypatch):
+    monkeypatch.setenv("API_KEY", "secret")
+    assert client.get("/").json() == {"status": "ok"}
+
+
+def test_api_key_required_when_set(client, monkeypatch):
+    monkeypatch.setenv("API_KEY", "secret")
+    assert client.get("/items").status_code == 401
+    assert client.get("/items", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert client.get("/items", headers={"X-API-Key": "secret"}).status_code == 200

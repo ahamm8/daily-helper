@@ -1,121 +1,95 @@
-import sqlite3
-from contextlib import contextmanager
+import os
 from datetime import date
 from pathlib import Path
 
+from sqlalchemy import (
+    Boolean, CheckConstraint, Column, Date, Integer, MetaData, String, Table,
+    create_engine, delete, insert, select, text, update,
+)
+
 from picker import Item
 
-DB_PATH = Path(__file__).parent / "daily_helper.db"
+DEFAULT_URL = f"sqlite:///{Path(__file__).parent / 'daily_helper.db'}"
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS items (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    name      TEXT NOT NULL,
-    type      TEXT NOT NULL CHECK (type IN ('top', 'bottom', 'outerwear', 'shoes')),
-    color     TEXT NOT NULL,
-    warmth    INTEGER NOT NULL CHECK (warmth BETWEEN 1 AND 5),
-    formality INTEGER NOT NULL CHECK (formality BETWEEN 1 AND 5),
-    rain_ok   INTEGER NOT NULL DEFAULT 0,
-    last_worn TEXT,
-    clean     INTEGER NOT NULL DEFAULT 1
-);
-"""
+metadata = MetaData()
 
-FIELDS = ("name", "type", "color", "warmth", "formality", "rain_ok", "last_worn", "clean")
+items = Table(
+    "items",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String(60), nullable=False),
+    Column("type", String(10), nullable=False),
+    Column("color", String(10), nullable=False),
+    Column("warmth", Integer, nullable=False),
+    Column("formality", Integer, nullable=False),
+    Column("rain_ok", Boolean, nullable=False, default=False),
+    Column("last_worn", Date),
+    Column("clean", Boolean, nullable=False, default=True),
+    CheckConstraint("type IN ('top', 'bottom', 'outerwear', 'shoes')", name="items_type_valid"),
+    CheckConstraint("warmth BETWEEN 1 AND 5", name="items_warmth_range"),
+    CheckConstraint("formality BETWEEN 1 AND 5", name="items_formality_range"),
+)
+
+engine = None
 
 
-@contextmanager
-def connect():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    try:
-        yield conn
-        conn.commit()
-    finally:
-        conn.close()
+def database_url() -> str:
+    url = os.environ.get("DATABASE_URL", DEFAULT_URL)
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return url
 
 
 def init_db():
-    with connect() as conn:
-        conn.executescript(SCHEMA)
+    global engine
+    engine = create_engine(database_url(), pool_pre_ping=True)
+    metadata.create_all(engine)
 
 
-def row_to_item(row) -> Item:
-    return Item(
-        id=row["id"],
-        name=row["name"],
-        type=row["type"],
-        color=row["color"],
-        warmth=row["warmth"],
-        formality=row["formality"],
-        rain_ok=bool(row["rain_ok"]),
-        last_worn=date.fromisoformat(row["last_worn"]) if row["last_worn"] else None,
-        clean=bool(row["clean"]),
-    )
-
-
-def to_row_values(fields: dict) -> list:
-    values = dict(fields)
-    if values.get("last_worn") is not None:
-        values["last_worn"] = values["last_worn"].isoformat()
-    return [values.get(f) for f in FIELDS]
+def ping():
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
 
 
 def list_items() -> list[Item]:
-    with connect() as conn:
-        rows = conn.execute("SELECT * FROM items ORDER BY type, name").fetchall()
-    return [row_to_item(r) for r in rows]
+    query = select(items).order_by(items.c.type, items.c.name)
+    with engine.connect() as conn:
+        return [Item(**row) for row in conn.execute(query).mappings()]
 
 
 def get_item(item_id: int) -> Item | None:
-    with connect() as conn:
-        row = conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
-    return row_to_item(row) if row else None
+    with engine.connect() as conn:
+        row = conn.execute(select(items).where(items.c.id == item_id)).mappings().first()
+    return Item(**row) if row else None
 
 
 def add_item(fields: dict) -> Item:
-    placeholders = ", ".join("?" for _ in FIELDS)
-    with connect() as conn:
-        cur = conn.execute(
-            f"INSERT INTO items ({', '.join(FIELDS)}) VALUES ({placeholders})",
-            to_row_values(fields),
-        )
-        new_id = cur.lastrowid
+    with engine.begin() as conn:
+        new_id = conn.execute(insert(items).values(**fields).returning(items.c.id)).scalar_one()
     return get_item(new_id)
 
 
 def update_item(item_id: int, fields: dict) -> Item | None:
-    assignments = ", ".join(f"{f} = ?" for f in FIELDS)
-    with connect() as conn:
-        cur = conn.execute(
-            f"UPDATE items SET {assignments} WHERE id = ?",
-            to_row_values(fields) + [item_id],
-        )
-    return get_item(item_id) if cur.rowcount else None
+    with engine.begin() as conn:
+        result = conn.execute(update(items).where(items.c.id == item_id).values(**fields))
+    return get_item(item_id) if result.rowcount else None
 
 
 def delete_item(item_id: int) -> bool:
-    with connect() as conn:
-        cur = conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
-    return cur.rowcount > 0
+    with engine.begin() as conn:
+        result = conn.execute(delete(items).where(items.c.id == item_id))
+    return result.rowcount > 0
 
 
 def mark_worn(item_ids: list[int], today: date, laundry_types: set[str]) -> int:
-    placeholders = ", ".join("?" for _ in item_ids)
-    type_list = ", ".join("?" for _ in laundry_types)
-    with connect() as conn:
-        cur = conn.execute(
-            f"UPDATE items SET last_worn = ? WHERE id IN ({placeholders})",
-            [today.isoformat(), *item_ids],
-        )
-        conn.execute(
-            f"UPDATE items SET clean = 0 WHERE id IN ({placeholders}) AND type IN ({type_list})",
-            [*item_ids, *laundry_types],
-        )
-    return cur.rowcount
+    chosen = items.c.id.in_(item_ids)
+    with engine.begin() as conn:
+        result = conn.execute(update(items).where(chosen).values(last_worn=today))
+        conn.execute(update(items).where(chosen, items.c.type.in_(laundry_types)).values(clean=False))
+    return result.rowcount
 
 
 def do_laundry() -> int:
-    with connect() as conn:
-        cur = conn.execute("UPDATE items SET clean = 1 WHERE clean = 0")
-    return cur.rowcount
+    with engine.begin() as conn:
+        result = conn.execute(update(items).where(items.c.clean.is_(False)).values(clean=True))
+    return result.rowcount
