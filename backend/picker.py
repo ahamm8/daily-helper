@@ -143,7 +143,7 @@ def rank_outfits(items: list[Item], weather: Weather, level: str, today: date) -
 
     slots = ["top", "bottom", "shoes"]
     if targets["outerwear"] is not None:
-        slots.append("outerwear")
+        slots.insert(2, "outerwear")
 
     candidates = {}
     for slot in slots:

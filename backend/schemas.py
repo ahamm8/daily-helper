@@ -31,3 +31,24 @@ class ItemOut(ItemIn):
 
 class WearRequest(BaseModel):
     item_ids: list[int] = Field(min_length=1)
+
+
+class WeatherOut(BaseModel):
+    high_f: float
+    low_f: float
+    precip_pct: int
+
+
+class PickOut(BaseModel):
+    item: ItemOut
+    reason: str
+
+
+class OutfitResponse(BaseModel):
+    weather: WeatherOut
+    formality: str
+    rank: int
+    total: int
+    score: float | None
+    picks: list[PickOut]
+    notes: list[str]
