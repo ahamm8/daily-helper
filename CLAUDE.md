@@ -43,7 +43,7 @@ Priority order (changed 2026-12-12): get the app working anywhere on the phone, 
 ## Commands (PowerShell, from `frontend/`)
 
 - Start Expo, then scan the QR code with the iPhone camera: `npx expo start`
-- Backend URL lives only in `frontend/config.js`. Update it if the PC's LAN IP changes.
+- Backend URL and API key are read in `frontend/config.js` from `EXPO_PUBLIC_` env vars; the fallback is the PC's LAN IP for local dev.
 - `frontend/constants.js` mirrors the backend's type/color lists in `backend/picker.py`. Keep them in sync.
 
 ## Deployment ($0)
