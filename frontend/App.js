@@ -1,20 +1,48 @@
+import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import TodayScreen from './screens/TodayScreen';
+import WardrobeScreen from './screens/WardrobeScreen';
+import { theme } from './constants';
+
+const TABS = [
+  { key: 'today', label: 'Today' },
+  { key: 'wardrobe', label: 'Wardrobe' },
+];
 
 export default function App() {
+  const [tab, setTab] = useState('today');
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.screen}>
+          {tab === 'today' ? <TodayScreen /> : <WardrobeScreen />}
+        </View>
+        <View style={styles.tabBar}>
+          {TABS.map(({ key, label }) => (
+            <Pressable key={key} style={styles.tab} onPress={() => setTab(key)}>
+              <Text style={[styles.tabLabel, tab === key && styles.tabActive]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <StatusBar style="dark" />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+  container: { flex: 1, backgroundColor: theme.bg },
+  screen: { flex: 1 },
+  tabBar: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.border,
+    backgroundColor: theme.card,
   },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 12 },
+  tabLabel: { fontSize: 16, color: theme.muted },
+  tabActive: { color: theme.accent, fontWeight: '700' },
 });
