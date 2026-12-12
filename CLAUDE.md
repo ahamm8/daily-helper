@@ -24,11 +24,15 @@ EE student. Knows Python and Java better than JavaScript. Must understand every 
 
 ## Roadmap
 
-- **V1: Outfit picker.** Wardrobe CRUD in SQLite, today's weather from Open-Meteo (Athens, GA), manual formality choice, rule-based picker with reasons, "Wear this" and "Reroll".
-- **V2: Task list.** Quick-add tasks and recurring tasks.
-- **V3: Google Calendar sync.** Replaces the manual formality choice with calendar data.
+Priority order (changed 2026-12-12): get the app working anywhere on the phone, then the planner, then outfit details.
+
+- **V1: Outfit picker (built).** Wardrobe CRUD in SQLite, today's weather from Open-Meteo (Athens, GA), manual formality choice, rule-based picker with reasons, "Wear this", "Reroll", laundry tracking.
+- **Deploy.** Host the backend online so the app works away from home Wi-Fi; protect it with an API key.
+- **V2: Planner.** Tasks (optional due date, duration, priority 1-3, category, recurring) and events, entered through a Google Calendar-style add/edit screen.
+- **V3: Google Calendar sync.** Also replaces the manual formality choice with calendar data.
 - **V4: Greedy time-block scheduler.** Fits tasks into free calendar time.
 - **V5: Morning notification and polish.**
+- **Backlog:** photos for clothing items, outfit picker refinements.
 
 ## Commands (PowerShell, from `backend/`)
 
