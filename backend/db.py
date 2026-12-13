@@ -4,7 +4,7 @@ from pathlib import Path
 
 from sqlalchemy import (
     Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, MetaData, String, Table, Text, Time,
-    create_engine, delete, insert, select, text, update,
+    create_engine, delete, insert, inspect, select, text, update,
 )
 
 from picker import Item
@@ -37,7 +37,8 @@ event_series = Table(
     Column("repeat", String(10), nullable=False),
     Column("weekdays", String(20), nullable=False, default=""),
     Column("start_date", Date, nullable=False),
-    Column("until", Date, nullable=False),
+    Column("until", Date),
+    Column("google_id", String(255)),
 )
 
 events = Table(
@@ -52,6 +53,8 @@ events = Table(
     Column("title", String(100), nullable=False),
     Column("category", String(30), nullable=False, default=""),
     Column("notes", Text, nullable=False, default=""),
+    Column("google_id", String(255), index=True),
+    Column("google_series_id", String(255)),
 )
 
 tasks = Table(
@@ -73,6 +76,27 @@ tasks = Table(
     CheckConstraint("duration_min > 0", name="tasks_duration_positive"),
 )
 
+google_auth = Table(
+    "google_auth",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("refresh_token", Text),
+    Column("oauth_state", String(64)),
+    Column("state_expires_at", DateTime),
+    Column("last_sync_at", DateTime),
+    Column("sync_error", Text),
+)
+
+schema_version = Table("schema_version", metadata, Column("version", Integer, nullable=False))
+
+MIGRATIONS = [
+    ("all", "ALTER TABLE events ADD COLUMN google_id VARCHAR(255)"),
+    ("all", "ALTER TABLE events ADD COLUMN google_series_id VARCHAR(255)"),
+    ("all", "CREATE INDEX ix_events_google_id ON events (google_id)"),
+    ("all", "ALTER TABLE event_series ADD COLUMN google_id VARCHAR(255)"),
+    ("postgresql", "ALTER TABLE event_series ALTER COLUMN until DROP NOT NULL"),
+]
+
 engine = None
 
 
@@ -86,7 +110,21 @@ def database_url() -> str:
 def init_db():
     global engine
     engine = create_engine(database_url(), pool_pre_ping=True)
+    existing_database = inspect(engine).has_table("items")
     metadata.create_all(engine)
+    run_migrations(existing_database)
+
+
+def run_migrations(existing_database: bool):
+    with engine.begin() as conn:
+        version = conn.execute(select(schema_version.c.version)).scalar()
+        if version is None:
+            version = 0 if existing_database else len(MIGRATIONS)
+            conn.execute(insert(schema_version).values(version=version))
+        for dialect, sql in MIGRATIONS[version:]:
+            if dialect in ("all", engine.dialect.name):
+                conn.execute(text(sql))
+        conn.execute(update(schema_version).values(version=len(MIGRATIONS)))
 
 
 def ping():
