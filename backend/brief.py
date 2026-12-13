@@ -1,4 +1,4 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 from picker import Weather
 from recurrence import catch_up
@@ -63,3 +63,16 @@ def build_brief(day: date, send_at: datetime, weather: Weather | None, events: l
     lines = [weather_line(weather)] if weather else []
     lines.append(f"{first_up(events)} · {todo_line(*todo_counts(tasks, day, send_at))}")
     return {"date": day, "send_at": send_at, "title": title, "body": "\n".join(lines)}
+
+
+def build_briefs(today: date, now: datetime, forecast: dict, events: list[dict], tasks: list[dict],
+                 mon_thu: time, fri_sun: time) -> list[dict]:
+    briefs = []
+    for offset in range(7):
+        day = today + timedelta(days=offset)
+        send_at = send_time(day, mon_thu, fri_sun)
+        if send_at <= now:
+            continue
+        day_events = [e for e in events if e["date"] == day]
+        briefs.append(build_brief(day, send_at, forecast.get(day), day_events, tasks, offset <= DETAIL_DAYS))
+    return briefs

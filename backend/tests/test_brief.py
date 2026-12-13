@@ -1,6 +1,6 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
-from brief import GENERIC_BODY, build_brief, first_up, send_time, todo_counts, todo_line
+from brief import GENERIC_BODY, build_brief, build_briefs, first_up, send_time, todo_counts, todo_line
 from picker import Weather
 
 MON = date(2026, 12, 14)
@@ -98,3 +98,9 @@ def test_brief_includes_today_if_not_sent_yet(client, monkeypatch):
     monkeypatch.setattr(weather, "get_forecast", lambda: {})
     briefs = client.get("/brief").json()["briefs"]
     assert briefs[0]["send_at"] == "2026-12-14T06:00:00" and len(briefs) == 7
+
+
+def test_build_briefs_skips_sent_and_details_two_days():
+    briefs = build_briefs(MON, datetime(2026, 12, 14, 7), {}, [], [], SIX, NINE)
+    assert [b["date"] for b in briefs] == [MON + timedelta(days=i) for i in range(1, 7)]
+    assert [b["body"] == GENERIC_BODY for b in briefs] == [False, False, True, True, True, True]
