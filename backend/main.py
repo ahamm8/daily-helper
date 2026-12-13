@@ -1,7 +1,7 @@
 import os
 import secrets
 from contextlib import asynccontextmanager
-from datetime import date
+import clock
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
@@ -75,7 +75,7 @@ def get_weather():
 def get_outfit(formality: Level | None = None, rank: int = 0):
     level = get_today_formality(formality)
     w = today_weather()
-    result = rank_outfits(db.list_items(), w, level, date.today())
+    result = rank_outfits(db.list_items(), w, level, clock.today())
     total = len(result.outfits)
     rank = rank % total if total else 0
     best = result.outfits[rank] if total else None
@@ -92,7 +92,7 @@ def get_outfit(formality: Level | None = None, rank: int = 0):
 
 @api.post("/outfit/wear")
 def wear_outfit(request: WearRequest):
-    updated = db.mark_worn(request.item_ids, date.today(), LAUNDRY_TYPES)
+    updated = db.mark_worn(request.item_ids, clock.today(), LAUNDRY_TYPES)
     return {"updated": updated}
 
 

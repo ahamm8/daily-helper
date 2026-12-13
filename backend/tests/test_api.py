@@ -1,4 +1,4 @@
-from datetime import date
+import clock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -96,7 +96,7 @@ def test_wear_then_laundry(client):
     assert client.post("/outfit/wear", json={"item_ids": [top, shoes]}).json() == {"updated": 2}
 
     items = {i["id"]: i for i in client.get("/items").json()}
-    assert items[top]["last_worn"] == date.today().isoformat()
+    assert items[top]["last_worn"] == clock.today().isoformat()
     assert items[top]["clean"] is False
     assert items[shoes]["clean"] is True
 
