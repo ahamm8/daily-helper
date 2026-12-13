@@ -1,13 +1,16 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "Daily Helper",
+    "slug": "daily-helper",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,6 +22,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2d7609c8-6bfa-4dbb-acec-c7b7670c84ff"
+      }
+    },
+    "owner": "ahamm8",
+    "updates": {
+      "url": "https://u.expo.dev/2d7609c8-6bfa-4dbb-acec-c7b7670c84ff"
     }
   }
 }
