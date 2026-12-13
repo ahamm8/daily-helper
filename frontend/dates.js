@@ -4,6 +4,7 @@ export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const toTimeStr = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+export const clockOf = (isoDateTime) => isoDateTime.slice(11, 16);
 
 export function parseDate(s) {
   const [y, m, d] = s.split('-').map(Number);

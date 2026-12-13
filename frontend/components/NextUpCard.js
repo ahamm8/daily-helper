@@ -1,8 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { formatTime, minutesOf } from '../dates';
+import { clockOf, formatTime, minutesOf } from '../dates';
 import { theme } from '../constants';
-
-const clockOf = (isoDateTime) => isoDateTime.slice(11, 16);
 
 function upcoming(day) {
   const events = day.timed.map((e) => ({ title: e.title, start: e.start_time.slice(0, 5), end: e.end_time.slice(0, 5) }));

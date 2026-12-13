@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatTime, minutesOf } from '../dates';
+import { clockOf, formatTime, minutesOf } from '../dates';
 import { theme } from '../constants';
 
 const HOUR_HEIGHT = 56;
@@ -30,8 +30,6 @@ function layoutColumns(events) {
   });
   return { placed, columnCount: Math.max(1, columnEnds.length) };
 }
-
-const clockOf = (isoDateTime) => isoDateTime.slice(11, 16);
 
 export default function DayTimeline({ events, planned = [], isToday, onPressEvent }) {
   const earliest = [...events.map((e) => e.start_time), ...planned.map((b) => clockOf(b.start))].map((t) =>
