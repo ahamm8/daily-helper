@@ -140,3 +140,14 @@ class TaskOut(TaskIn):
     id: int
     done: bool
     done_at: dt.datetime | None
+
+
+class DayTask(TaskOut):
+    overdue: bool
+
+
+class DayOut(BaseModel):
+    date: dt.date
+    all_day: list[EventOut]
+    timed: list[EventOut]
+    tasks: list[DayTask]

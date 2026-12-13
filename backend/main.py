@@ -1,17 +1,21 @@
 from contextlib import asynccontextmanager
+from datetime import date
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 
 import clock
 import db
+import events_db
+import tasks_db
+from agenda import build_day
 import events_api
 import tasks_api
 import weather
 from auth import require_api_key
 from formality import Level, get_today_formality
 from picker import LAUNDRY_TYPES, rank_outfits
-from schemas import ItemIn, ItemOut, OutfitResponse, WeatherOut, WearRequest
+from schemas import DayOut, ItemIn, ItemOut, OutfitResponse, WeatherOut, WearRequest
 
 
 @asynccontextmanager
@@ -94,6 +98,12 @@ def wear_outfit(request: WearRequest):
 @api.post("/laundry")
 def laundry_done():
     return {"cleaned": db.do_laundry()}
+
+
+@api.get("/day", response_model=DayOut)
+def get_day(day: date | None = None):
+    day = day or clock.today()
+    return build_day(day, events_db.list_events(day, day), tasks_db.list_tasks(), clock.now())
 
 
 app.include_router(api)
