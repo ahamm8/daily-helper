@@ -1,7 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import date
 
-import httpx
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 
 import clock
@@ -66,8 +65,8 @@ def delete_item(item_id: int):
 def today_weather():
     try:
         return weather.get_today()
-    except httpx.HTTPError:
-        raise HTTPException(502, "Weather service unavailable")
+    except weather.WeatherUnavailable as e:
+        raise HTTPException(502, f"Weather service unavailable ({e})")
 
 
 @api.get("/weather", response_model=WeatherOut)
