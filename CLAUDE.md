@@ -30,7 +30,7 @@ Priority order (changed 2026-12-12): get the app working anywhere on the phone, 
 - **Deploy.** Host the backend online so the app works away from home Wi-Fi; protect it with an API key.
 - **V2: Planner (built).** Tasks (due date + time defaulting to 11:59 PM, duration, priority 1-3, category, recurring) and events (repeating series materialized one row per occurrence, end date required, max 1 year; edit/delete scope this / following / all).
 - **V3: Google Calendar sync (built, needs live test).** Two-way, write-through: app writes go to Google first, then a windowed pull (30 days back, 400 ahead) reconciles local rows by (google_id, date). Google is the source of truth once connected. Google rules the app can't express are `custom`. Formality is inferred from today's events (dressy keywords / any events = class / empty = casual).
-- **V4: Greedy time-block scheduler.** Fits tasks into free calendar time.
+- **V4: Greedy time-block scheduler (built).** Pure `scheduler.py`: working hours minus buffered events; must-do tasks (overdue / due / undated) by deadline then priority, then work-ahead (due within 7 days); splits into >=30 min chunks. Suggestions come with `/day`; "Lock in" makes task-linked events (`task_id`, also in Google private props). Hours and buffer in the `settings` table.
 - **V5: Morning notification and polish.**
 - **Backlog:** photos for clothing items, outfit picker refinements.
 
