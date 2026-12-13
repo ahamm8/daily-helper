@@ -1,114 +1,165 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Chips from '../components/Chips';
+import { Alert, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import NextUpCard from '../components/NextUpCard';
 import OutfitCard from '../components/OutfitCard';
+import OutfitPicker from '../components/OutfitPicker';
+import PlanSheet from '../components/PlanSheet';
 import TodoCard from '../components/TodoCard';
 import * as api from '../api';
-import { LEVEL_LABELS, LEVELS, theme } from '../constants';
+import { toDateStr } from '../dates';
+import { LEVEL_LABELS, theme } from '../constants';
 
 export default function TodayScreen() {
-  const [level, setLevel] = useState('auto');
   const [rank, setRank] = useState(0);
-  const [data, setData] = useState(null);
+  const [outfit, setOutfit] = useState(null);
+  const [day, setDay] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [worn, setWorn] = useState(false);
-  const [todoKey, setTodoKey] = useState(0);
+  const [now, setNow] = useState(new Date());
+  const [sheet, setSheet] = useState(null);
+  const [picking, setPicking] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const loadOutfit = useCallback(async () => {
     try {
-      setData(await api.getOutfit(level, rank));
+      setOutfit(await api.getOutfit('auto', rank));
       setError(null);
     } catch (e) {
       setError(e.message);
-    } finally {
-      setLoading(false);
     }
-  }, [level, rank]);
+  }, [rank]);
+
+  const loadDay = useCallback(async () => {
+    try {
+      setDay(await api.getDay(toDateStr(new Date())));
+      setNow(new Date());
+    } catch (e) {
+      setError(e.message);
+    }
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    await Promise.all([loadOutfit(), loadDay()]);
+    setLoading(false);
+  }, [loadOutfit, loadDay]);
 
   useEffect(() => {
-    setWorn(false);
-    load();
-  }, [load]);
+    loadOutfit();
+  }, [loadOutfit]);
 
-  function changeLevel(newLevel) {
-    setLevel(newLevel);
-    setRank(0);
-  }
+  useEffect(() => {
+    loadDay();
+    const timer = setInterval(() => setNow(new Date()), 60 * 1000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') loadDay();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [loadDay]);
 
   async function wear() {
     try {
-      await api.wearItems(data.picks.map((p) => p.item.id));
-      setWorn(true);
+      await api.wearItems(outfit.picks.map((p) => p.item.id));
+      loadOutfit();
     } catch (e) {
       Alert.alert('Could not save', e.message);
     }
   }
 
-  const hasOutfit = data && data.picks.length > 0;
+  function closeSheet(saved) {
+    setSheet(null);
+    if (saved) loadDay();
+  }
+
+  const worn = outfit?.worn_today ?? [];
+  const suggestion = Object.fromEntries((outfit?.picks ?? []).map((p) => [p.item.type, p.item.id]));
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={loading}
-          onRefresh={() => {
-            setTodoKey((k) => k + 1);
-            load();
-          }}
-        />
-      }
-    >
+    <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={loading} onRefresh={loadAll} />}>
       <Text style={styles.title}>Today</Text>
 
-      {data && <WeatherSummary weather={data.weather} />}
-
-      <View style={styles.section}>
-        <Text style={styles.label}>How dressy?</Text>
-        <Chips options={LEVELS} value={level} onChange={changeLevel} renderLabel={(l) => LEVEL_LABELS[l]} />
-        {data && (
-          <Text style={styles.reason}>
-            {level === 'auto' ? `${LEVEL_LABELS[data.formality]}: ${data.formality_reason}` : data.formality_reason}
-          </Text>
-        )}
-      </View>
-
-      {loading && !data && (
+      {!outfit && !day && !error && (
         <Text style={styles.muted}>Loading… the first open of the day can take up to a minute while the server wakes up.</Text>
       )}
-
       {error && <Text style={styles.error}>{error}</Text>}
 
-      {data?.notes.map((note) => (
-        <Text key={note} style={styles.note}>{note}</Text>
-      ))}
+      {day && <NextUpCard day={day} now={now} />}
 
-      {hasOutfit && (
-        <>
-          <OutfitCard picks={data.picks} />
-          <Text style={styles.muted}>Option {data.rank + 1} of {data.total}</Text>
-          {worn ? (
-            <Text style={styles.worn}>Wearing this today ✓</Text>
+      {outfit && <WeatherSummary weather={outfit.weather} />}
+
+      {outfit && (
+        <View style={styles.section}>
+          <Text style={styles.reason}>
+            {LEVEL_LABELS[outfit.formality]} · {outfit.formality_reason}
+          </Text>
+
+          {worn.length > 0 ? (
+            <>
+              <Text style={styles.worn}>Wearing today ✓</Text>
+              <OutfitCard picks={worn.map((item) => ({ item, reason: '' }))} />
+            </>
           ) : (
-            <View style={styles.buttons}>
-              <Pressable style={[styles.button, styles.primary]} onPress={wear}>
-                <Text style={[styles.buttonText, styles.primaryText]}>Wear this</Text>
+            <>
+              {outfit.notes.map((note) => (
+                <Text key={note} style={styles.note}>{note}</Text>
+              ))}
+              {outfit.picks.length > 0 && (
+                <>
+                  <OutfitCard picks={outfit.picks} />
+                  <Text style={styles.muted}>Option {outfit.rank + 1} of {outfit.total}</Text>
+                  <View style={styles.buttons}>
+                    <Pressable style={[styles.button, styles.primary]} onPress={wear}>
+                      <Text style={[styles.buttonText, styles.primaryText]}>Wear this</Text>
+                    </Pressable>
+                    <Pressable
+                      style={[styles.button, outfit.total < 2 && styles.disabled]}
+                      onPress={() => setRank((r) => r + 1)}
+                      disabled={outfit.total < 2}
+                    >
+                      <Text style={styles.buttonText}>Reroll</Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+              <Pressable onPress={() => setPicking(true)} hitSlop={8}>
+                <Text style={styles.link}>Pick my own outfit</Text>
               </Pressable>
-              <Pressable
-                style={[styles.button, data.total < 2 && styles.disabled]}
-                onPress={() => setRank((r) => r + 1)}
-                disabled={data.total < 2}
-              >
-                <Text style={styles.buttonText}>Reroll</Text>
-              </Pressable>
-            </View>
+            </>
           )}
-        </>
+        </View>
       )}
 
-      <TodoCard refreshKey={todoKey} />
+      {day && (
+        <TodoCard
+          tasks={day.tasks}
+          onAdd={() => setSheet({ item: null })}
+          onOpen={(task) => setSheet({ item: task })}
+        />
+      )}
+
+      {sheet && (
+        <PlanSheet
+          key={sheet.item?.id ?? 'new'}
+          kind="task"
+          item={sheet.item}
+          defaultDate={new Date()}
+          onClose={() => closeSheet(false)}
+          onSaved={() => closeSheet(true)}
+        />
+      )}
+
+      {picking && (
+        <OutfitPicker
+          initial={suggestion}
+          onClose={() => setPicking(false)}
+          onSaved={() => {
+            setPicking(false);
+            loadOutfit();
+          }}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -119,7 +170,7 @@ function WeatherSummary({ weather }) {
       <Text style={styles.temp}>
         {Math.round(weather.high_f)}° / {Math.round(weather.low_f)}°
       </Text>
-      <Text style={styles.muted}>Athens, GA · {weather.precip_pct}% chance of rain</Text>
+      <Text style={styles.mutedLeft}>Athens, GA · {weather.precip_pct}% chance of rain</Text>
     </View>
   );
 }
@@ -129,10 +180,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 32, fontWeight: '800', color: theme.text },
   weather: { backgroundColor: theme.card, borderRadius: 12, padding: 16, gap: 4 },
   temp: { fontSize: 28, fontWeight: '700', color: theme.text },
-  section: { gap: 8 },
-  label: { fontSize: 14, color: theme.muted },
-  reason: { fontSize: 14, color: theme.text },
+  section: { gap: 10 },
+  reason: { fontSize: 14, color: theme.muted },
   muted: { color: theme.muted, textAlign: 'center' },
+  mutedLeft: { color: theme.muted },
   note: { backgroundColor: '#fff4d6', color: '#7a5a00', padding: 12, borderRadius: 8 },
   error: { color: '#d33' },
   buttons: { flexDirection: 'row', gap: 12 },
@@ -149,5 +200,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   buttonText: { fontSize: 17, fontWeight: '600', color: theme.text },
   primaryText: { color: '#fff' },
-  worn: { textAlign: 'center', fontSize: 17, fontWeight: '600', color: '#2a8a3a' },
+  link: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: theme.accent },
+  worn: { fontSize: 17, fontWeight: '600', color: '#2a8a3a' },
 });

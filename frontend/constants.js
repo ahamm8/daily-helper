@@ -2,7 +2,6 @@ export const TYPES = ['top', 'bottom', 'outerwear', 'shoes'];
 export const NEUTRALS = ['black', 'white', 'gray', 'navy', 'beige', 'brown', 'denim'];
 export const BOLDS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
 export const COLORS = [...NEUTRALS, ...BOLDS];
-export const LEVELS = ['auto', 'casual', 'class', 'dressy'];
 export const LEVEL_LABELS = { auto: 'Auto', casual: 'Casual', class: 'Class', dressy: 'Dressy' };
 
 export const COLOR_SWATCHES = {

@@ -10,7 +10,7 @@ export default function OutfitCard({ picks }) {
           <View style={styles.text}>
             <Text style={styles.type}>{item.type.toUpperCase()}</Text>
             <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.reason}>{reason}</Text>
+            {reason ? <Text style={styles.reason}>{reason}</Text> : null}
           </View>
         </View>
       ))}
