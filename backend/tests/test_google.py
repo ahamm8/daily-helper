@@ -146,3 +146,14 @@ def test_from_google_cancelled_and_untitled():
     assert from_google({"id": "x", "status": "cancelled"}) == []
     rows = from_google({"id": "y", "start": {"date": "2027-03-13"}, "end": {"date": "2027-03-14"}})
     assert rows[0]["title"] == "(No title)"
+
+
+def test_to_google_moves_series_start_to_first_matching_day():
+    body = to_google({**CLASS, "weekdays": [0, 2]})
+    assert body["start"]["dateTime"] == "2027-01-13T09:30:00"
+    assert body["end"]["dateTime"] == "2027-01-13T10:45:00"
+
+
+def test_to_google_keeps_date_for_single_instance_edit():
+    body = to_google({**CLASS, "weekdays": [0, 2]}, include_recurrence=False)
+    assert body["start"]["dateTime"] == "2027-01-12T09:30:00"

@@ -53,3 +53,12 @@ def next_due(due: date, repeat: str, weekdays: list[int], completed_on: date) ->
             return day
         day += timedelta(days=1)
     raise ValueError("no next date found")
+
+
+def first_occurrence(start: date, repeat: str, weekdays: list[int]) -> date:
+    day = start
+    for _ in range(7):
+        if repeat in ("none", "monthly", "daily") or matches(day, start, repeat, weekdays):
+            return day
+        day += timedelta(days=1)
+    return start

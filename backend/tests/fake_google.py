@@ -74,6 +74,7 @@ class FakeCalendar:
             dates = [d for d in occurrence_dates(start, "weekly", until, days) if ((d - start).days // 7) % every == 0]
         else:
             dates = occurrence_dates(start, repeat, until, weekdays)
+        dates = sorted(set(dates) | {start})
         for day in dates:
             instance_id = f"{event_id}_{day:%Y%m%d}"
             instance = {k: v for k, v in copy.deepcopy(event).items() if k != "recurrence"}

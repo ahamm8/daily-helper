@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from recurrence import next_due, occurrence_dates
+from recurrence import first_occurrence, next_due, occurrence_dates
 
 MON, TUE, WED, THU, FRI, SAT, SUN = range(7)
 JAN_12 = date(2027, 1, 12)  # a Tuesday
@@ -83,3 +83,10 @@ def test_next_due_monthly():
 
 def test_next_due_none_for_one_off():
     assert next_due(JAN_12, "none", [], completed_on=JAN_12) is None
+
+
+def test_first_occurrence():
+    assert first_occurrence(JAN_12, "weekly", [MON, WED]) == date(2027, 1, 13)
+    assert first_occurrence(date(2027, 1, 16), "weekdays", []) == date(2027, 1, 18)
+    assert first_occurrence(JAN_12, "weekly", [TUE]) == JAN_12
+    assert first_occurrence(JAN_12, "monthly", []) == JAN_12

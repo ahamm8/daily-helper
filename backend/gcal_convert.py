@@ -1,6 +1,7 @@
 from datetime import date, datetime, time, timedelta
 
 from clock import LOCAL_TZ
+from recurrence import first_occurrence
 from rrule import to_rrule
 
 TZ_NAME = "America/New_York"
@@ -8,7 +9,8 @@ END_OF_DAY = time(23, 59)
 
 
 def to_google(fields: dict, include_recurrence: bool = True) -> dict:
-    day = fields["date"]
+    repeating = include_recurrence and fields["repeat"] not in ("none", "custom")
+    day = first_occurrence(fields["date"], fields["repeat"], fields["weekdays"]) if repeating else fields["date"]
     body = {
         "summary": fields["title"],
         "description": fields["notes"],
@@ -20,7 +22,7 @@ def to_google(fields: dict, include_recurrence: bool = True) -> dict:
     else:
         body["start"] = {"dateTime": datetime.combine(day, fields["start_time"]).isoformat(), "timeZone": TZ_NAME}
         body["end"] = {"dateTime": datetime.combine(day, fields["end_time"]).isoformat(), "timeZone": TZ_NAME}
-    if include_recurrence and fields["repeat"] not in ("none", "custom"):
+    if repeating:
         body["recurrence"] = to_rrule(fields["repeat"], fields["weekdays"], fields["until"], fields["all_day"])
     return body
 
