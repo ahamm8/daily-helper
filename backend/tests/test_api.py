@@ -59,7 +59,7 @@ def test_outfit_and_reroll(client, mild):
 
     first = client.get("/outfit").json()
     assert first["formality"] == "casual"
-    assert first["formality_reason"] == "Nothing on your calendar today"
+    assert first["formality_reason"] == "No classes today"
     assert first["total"] == 2
     assert [p["item"]["type"] for p in first["picks"]] == ["top", "bottom", "shoes"]
     assert all(p["reason"] for p in first["picks"])
