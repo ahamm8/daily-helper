@@ -3,6 +3,7 @@ import {
   Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Chips from './Chips';
 import * as api from '../api';
 import { addDays, mondayIndex, parseDate, timeOn, toDateStr, toTimeStr, WEEKDAYS } from '../dates';
@@ -57,6 +58,8 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
   const [priority, setPriority] = useState(item?.priority ?? 2);
   const [saving, setSaving] = useState(false);
 
+  const insets = useSafeAreaInsets();
+  const canSave = Boolean(title.trim()) && !saving;
   const isEvent = kind === 'event';
   const isSeries = Boolean(item?.series_id);
   const canRepeat = isEvent || hasDue;
@@ -135,11 +138,7 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
         <View style={styles.header}>
           <Pressable onPress={onClose}><Text style={styles.headerButton}>Cancel</Text></Pressable>
           <Text style={styles.headerTitle}>{item ? 'Edit' : 'New'} {kind}</Text>
-          <Pressable onPress={save} disabled={!title.trim() || saving}>
-            <Text style={[styles.headerButton, styles.bold, (!title.trim() || saving) && styles.disabled]}>
-              {saving ? 'Saving…' : 'Save'}
-            </Text>
-          </Pressable>
+          <View style={styles.headerSpacer} />
         </View>
 
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -195,6 +194,12 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
             </Pressable>
           )}
         </ScrollView>
+
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Pressable onPress={save} disabled={!canSave} style={[styles.saveButton, !canSave && styles.disabled]}>
+            <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save'}</Text>
+          </Pressable>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -237,7 +242,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 17, fontWeight: '600', color: theme.text, textTransform: 'capitalize' },
   headerButton: { fontSize: 17, color: theme.accent },
-  bold: { fontWeight: '700' },
+  headerSpacer: { width: 56 },
   disabled: { opacity: 0.4 },
   body: { padding: 16, gap: 14, paddingBottom: 48 },
   titleInput: { fontSize: 22, fontWeight: '600', backgroundColor: theme.card, borderRadius: 12, padding: 14 },
@@ -250,4 +255,13 @@ const styles = StyleSheet.create({
   notes: { minHeight: 70, textAlignVertical: 'top' },
   deleteButton: { alignItems: 'center', padding: 14, backgroundColor: theme.card, borderRadius: 12 },
   deleteText: { color: '#e03131', fontSize: 16, fontWeight: '600' },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    backgroundColor: theme.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.border,
+  },
+  saveButton: { backgroundColor: theme.accent, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
+  saveText: { color: '#fff', fontSize: 17, fontWeight: '700' },
 });
