@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Chips from '../components/Chips';
 import DayTimeline, { colorFor } from '../components/DayTimeline';
 import PlanSheet from '../components/PlanSheet';
 import TaskRow from '../components/TaskRow';
 import WeekStrip from '../components/WeekStrip';
+import WeekView from '../components/WeekView';
 import * as api from '../api';
 import { loadDay, saveDay } from '../cache';
 import { formatLongDate, toDateStr } from '../dates';
@@ -15,6 +17,8 @@ export default function PlannerScreen() {
   const [loading, setLoading] = useState(false);
   const [offline, setOffline] = useState(false);
   const [sheet, setSheet] = useState(null);
+  const [mode, setMode] = useState('day');
+  const [weekKey, setWeekKey] = useState(0);
 
   const dayStr = toDateStr(selected);
   const shownDay = useRef(dayStr);
@@ -65,90 +69,99 @@ export default function PlannerScreen() {
 
   function closeSheet(saved) {
     setSheet(null);
-    if (saved) load();
+    if (!saved) return;
+    if (mode === 'week') setWeekKey((k) => k + 1);
+    else load();
   }
 
   return (
     <View style={styles.flex}>
-      <ScrollView
-        contentContainerStyle={styles.container}
-        refreshControl={<RefreshControl refreshing={loading && day !== null} onRefresh={() => load(true)} />}
-      >
-        <View style={styles.header}>
-          <Text style={styles.title}>{formatLongDate(selected)}</Text>
-          {!isToday && (
-            <Pressable onPress={() => setSelected(new Date())}>
-              <Text style={styles.link}>Today</Text>
-            </Pressable>
-          )}
-        </View>
-        <WeekStrip selected={selected} onSelect={setSelected} />
-
-        {offline && (
-          <Text style={styles.banner}>
-            {day ? "Can't reach the server. Showing your saved copy." : "Can't reach the server. Pull down to retry."}
-          </Text>
-        )}
-        {!day && loading && <Text style={styles.muted}>Loading… the first open can take up to a minute while the server wakes up.</Text>}
-
-        {day && (
-          <>
-            {day.all_day.map((event) => (
-              <Pressable
-                key={event.id}
-                onPress={() => setSheet({ kind: 'event', item: event })}
-                style={[styles.allDay, { backgroundColor: colorFor(event.category) }]}
-              >
-                <Text style={styles.allDayText}>{event.title}</Text>
+      <View style={styles.modeBar}>
+        <Chips options={['day', 'week']} value={mode} onChange={setMode} renderLabel={(m) => (m === 'day' ? 'Day' : 'Week')} />
+      </View>
+      {mode === 'week' ? (
+        <WeekView reloadKey={weekKey} onOpen={(kind, item) => setSheet({ kind, item })} />
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.container}
+          refreshControl={<RefreshControl refreshing={loading && day !== null} onRefresh={() => load(true)} />}
+        >
+          <View style={styles.header}>
+            <Text style={styles.title}>{formatLongDate(selected)}</Text>
+            {!isToday && (
+              <Pressable onPress={() => setSelected(new Date())}>
+                <Text style={styles.link}>Today</Text>
               </Pressable>
-            ))}
+            )}
+          </View>
+          <WeekStrip selected={selected} onSelect={setSelected} />
 
-            <View style={styles.card}>
-              <Text style={styles.sectionTitle}>To do</Text>
-              {day.tasks.length === 0 && <Text style={styles.muted}>Nothing due.</Text>}
-              {day.tasks.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  dayStr={dayStr}
-                  onToggle={() => toggleTask(task)}
-                  onPress={() => setSheet({ kind: 'task', item: task })}
-                />
+          {offline && (
+            <Text style={styles.banner}>
+              {day ? "Can't reach the server. Showing your saved copy." : "Can't reach the server. Pull down to retry."}
+            </Text>
+          )}
+          {!day && loading && <Text style={styles.muted}>Loading… the first open can take up to a minute while the server wakes up.</Text>}
+
+          {day && (
+            <>
+              {day.all_day.map((event) => (
+                <Pressable
+                  key={event.id}
+                  onPress={() => setSheet({ kind: 'event', item: event })}
+                  style={[styles.allDay, { backgroundColor: colorFor(event.category) }]}
+                >
+                  <Text style={styles.allDayText}>{event.title}</Text>
+                </Pressable>
               ))}
-            </View>
 
-            {day.plan && (day.plan.blocks.length > 0 || day.plan.unplanned.length > 0) && (
               <View style={styles.card}>
-                <View style={styles.planHeader}>
-                  <Text style={styles.sectionTitle}>Suggested plan</Text>
-                  {day.plan.blocks.length > 0 && (
-                    <Pressable onPress={lockIn}>
-                      <Text style={styles.link}>Lock in</Text>
-                    </Pressable>
-                  )}
-                </View>
-                <Text style={styles.muted}>
-                  {day.plan.blocks.length} block{day.plan.blocks.length === 1 ? '' : 's'} on the timeline (dashed).
-                </Text>
-                {day.plan.unplanned.map((u) => (
-                  <Text key={u.task_id} style={styles.unplanned}>
-                    Not planned: {u.title} ({u.minutes} min), {u.reason}
-                  </Text>
+                <Text style={styles.sectionTitle}>To do</Text>
+                {day.tasks.length === 0 && <Text style={styles.muted}>Nothing due.</Text>}
+                {day.tasks.map((task) => (
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    dayStr={dayStr}
+                    onToggle={() => toggleTask(task)}
+                    onPress={() => setSheet({ kind: 'task', item: task })}
+                  />
                 ))}
               </View>
-            )}
 
-            <View style={styles.card}>
-              <DayTimeline
-                events={day.timed}
-                planned={day.plan?.blocks ?? []}
-                isToday={isToday}
-                onPressEvent={(event) => setSheet({ kind: 'event', item: event })}
-              />
-            </View>
-          </>
-        )}
-      </ScrollView>
+              {day.plan && (day.plan.blocks.length > 0 || day.plan.unplanned.length > 0) && (
+                <View style={styles.card}>
+                  <View style={styles.planHeader}>
+                    <Text style={styles.sectionTitle}>Suggested plan</Text>
+                    {day.plan.blocks.length > 0 && (
+                      <Pressable onPress={lockIn}>
+                        <Text style={styles.link}>Lock in</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                  <Text style={styles.muted}>
+                    {day.plan.blocks.length} block{day.plan.blocks.length === 1 ? '' : 's'} on the timeline (dashed).
+                  </Text>
+                  {day.plan.unplanned.map((u) => (
+                    <Text key={u.task_id} style={styles.unplanned}>
+                      Not planned: {u.title} ({u.minutes} min), {u.reason}
+                    </Text>
+                  ))}
+                </View>
+              )}
+
+              <View style={styles.card}>
+                <DayTimeline
+                  events={day.timed}
+                  planned={day.plan?.blocks ?? []}
+                  isToday={isToday}
+                  onPressEvent={(event) => setSheet({ kind: 'event', item: event })}
+                />
+              </View>
+            </>
+          )}
+        </ScrollView>
+      )}
 
       <Pressable style={styles.fab} onPress={() => setSheet({ kind: 'event', item: null })}>
         <Text style={styles.fabText}>+</Text>
@@ -170,6 +183,7 @@ export default function PlannerScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  modeBar: { paddingHorizontal: 16, paddingTop: 12 },
   container: { padding: 16, gap: 14, paddingBottom: 96 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   title: { fontSize: 24, fontWeight: '800', color: theme.text, flexShrink: 1 },
