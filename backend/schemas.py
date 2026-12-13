@@ -1,9 +1,11 @@
+import datetime as dt
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from picker import COLORS
+from recurrence import check_series
 
 
 class ItemIn(BaseModel):
@@ -52,3 +54,52 @@ class OutfitResponse(BaseModel):
     score: float | None
     picks: list[PickOut]
     notes: list[str]
+
+
+Repeat = Literal["none", "daily", "weekdays", "weekly", "monthly"]
+Scope = Literal["this", "following", "all"]
+
+
+class EventIn(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    date: dt.date
+    all_day: bool = False
+    start_time: dt.time | None = None
+    end_time: dt.time | None = None
+    category: str = Field(default="", max_length=30)
+    notes: str = ""
+    repeat: Repeat = "none"
+    weekdays: list[int] = []
+    until: dt.date | None = None
+
+    @model_validator(mode="after")
+    def check_times_and_repeat(self):
+        if self.all_day:
+            self.start_time = self.end_time = None
+        elif self.start_time is None or self.end_time is None:
+            raise ValueError("a timed event needs a start and end time")
+        elif self.end_time <= self.start_time:
+            raise ValueError("end time must be after start time")
+        if any(d not in range(7) for d in self.weekdays):
+            raise ValueError("weekdays must be 0 (Mon) to 6 (Sun)")
+        if self.repeat != "weekly":
+            self.weekdays = []
+        if self.repeat == "none":
+            self.until = None
+        check_series(self.date, self.repeat, self.until, self.weekdays)
+        return self
+
+
+class EventOut(BaseModel):
+    id: int
+    series_id: int | None
+    date: dt.date
+    all_day: bool
+    start_time: dt.time | None
+    end_time: dt.time | None
+    title: str
+    category: str
+    notes: str
+    repeat: Repeat
+    weekdays: list[int]
+    until: dt.date | None

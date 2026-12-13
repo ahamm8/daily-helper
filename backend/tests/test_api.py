@@ -1,21 +1,10 @@
-import clock
-
 import pytest
-from fastapi.testclient import TestClient
 
+import clock
 import weather
 from picker import Weather
-from main import app
 
 SHIRT = {"name": "Gray tee", "type": "top", "color": "gray", "warmth": 2, "formality": 1}
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
-    monkeypatch.delenv("API_KEY", raising=False)
-    with TestClient(app) as c:
-        yield c
 
 
 def test_add_and_list(client):

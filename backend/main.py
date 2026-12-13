@@ -1,13 +1,13 @@
-import os
-import secrets
 from contextlib import asynccontextmanager
-import clock
 
 import httpx
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
 
+import clock
 import db
+import events_api
 import weather
+from auth import require_api_key
 from formality import Level, get_today_formality
 from picker import LAUNDRY_TYPES, rank_outfits
 from schemas import ItemIn, ItemOut, OutfitResponse, WeatherOut, WearRequest
@@ -17,12 +17,6 @@ from schemas import ItemIn, ItemOut, OutfitResponse, WeatherOut, WearRequest
 async def lifespan(app: FastAPI):
     db.init_db()
     yield
-
-
-def require_api_key(x_api_key: str = Header(default="")):
-    expected = os.environ.get("API_KEY")
-    if expected and not secrets.compare_digest(x_api_key, expected):
-        raise HTTPException(401, "Missing or wrong API key")
 
 
 app = FastAPI(title="Daily Helper", lifespan=lifespan)
@@ -102,3 +96,4 @@ def laundry_done():
 
 
 app.include_router(api)
+app.include_router(events_api.router)

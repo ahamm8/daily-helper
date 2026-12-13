@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Column, Date, Integer, MetaData, String, Table,
+    Boolean, CheckConstraint, Column, Date, ForeignKey, Integer, MetaData, String, Table, Text, Time,
     create_engine, delete, insert, select, text, update,
 )
 
@@ -28,6 +28,30 @@ items = Table(
     CheckConstraint("type IN ('top', 'bottom', 'outerwear', 'shoes')", name="items_type_valid"),
     CheckConstraint("warmth BETWEEN 1 AND 5", name="items_warmth_range"),
     CheckConstraint("formality BETWEEN 1 AND 5", name="items_formality_range"),
+)
+
+event_series = Table(
+    "event_series",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("repeat", String(10), nullable=False),
+    Column("weekdays", String(20), nullable=False, default=""),
+    Column("start_date", Date, nullable=False),
+    Column("until", Date, nullable=False),
+)
+
+events = Table(
+    "events",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("series_id", Integer, ForeignKey("event_series.id")),
+    Column("date", Date, nullable=False, index=True),
+    Column("all_day", Boolean, nullable=False, default=False),
+    Column("start_time", Time),
+    Column("end_time", Time),
+    Column("title", String(100), nullable=False),
+    Column("category", String(30), nullable=False, default=""),
+    Column("notes", Text, nullable=False, default=""),
 )
 
 engine = None
