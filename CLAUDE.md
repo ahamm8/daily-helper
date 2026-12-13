@@ -29,10 +29,10 @@ Priority order (changed 2026-12-12): get the app working anywhere on the phone, 
 - **V1: Outfit picker (built).** Wardrobe CRUD in SQLite, today's weather from Open-Meteo (Athens, GA), manual formality choice, rule-based picker with reasons, "Wear this", "Reroll", laundry tracking.
 - **Deploy.** Host the backend online so the app works away from home Wi-Fi; protect it with an API key.
 - **V2: Planner (built).** Tasks (due date + time defaulting to 11:59 PM, duration, priority 1-3, category, recurring) and events (repeating series materialized one row per occurrence, end date required, max 1 year; edit/delete scope this / following / all).
-- **V3: Google Calendar sync (built, needs live test).** Two-way, write-through: app writes go to Google first, then a windowed pull (30 days back, 400 ahead) reconciles local rows by (google_id, date). Google is the source of truth once connected. Google rules the app can't express are `custom`. Formality is inferred from today's events (dressy keywords / any events = class / empty = casual).
+- **V3: Google Calendar sync (built, live-tested).** Two-way, write-through: app writes go to Google first, then a windowed pull (30 days back, 400 ahead) reconciles local rows by (google_id, date). Google is the source of truth once connected. Google rules the app can't express are `custom`. Formality is inferred from today's events (dressy keywords win; 2+ classes = class; otherwise casual). A class is category `class` or a whole-word title match (lecture, lab, exam...).
 - **V4: Greedy time-block scheduler (built).** Pure `scheduler.py`: working hours minus buffered events; must-do tasks (overdue / due / undated) by deadline then priority, then work-ahead (due within 7 days); splits into >=30 min chunks. Suggestions come with `/day`; "Lock in" makes task-linked events (`task_id`, also in Google private props). Hours and buffer in the `settings` table.
-- **V5: Morning notification and polish.**
-- **Backlog:** photos for clothing items, outfit picker refinements.
+- **V5: Morning notification and polish (built).** Local notifications only (Expo Go can't receive server push): on every app open the phone schedules the next 7 mornings from `/brief` (Mon-Thu 6:00, Fri-Sun 9:00, editable); mornings 3+ days out get a generic line. Hands-off Today tab (next up, weather, auto outfit with per-piece swap / pick my own, to-do list). Missed repeating tasks roll to their next day; one-off tasks stay overdue. Planner Week view (`/week`). Clothing photos in a private Supabase Storage bucket. Weather falls back from Open-Meteo to weather.gov, then to the last good forecast.
+- **Backlog:** outfit picker refinements.
 
 ## Commands (PowerShell, from `backend/`)
 
@@ -60,5 +60,11 @@ Priority order (changed 2026-12-12): get the app working anywhere on the phone, 
 - Refresh token is Fernet-encrypted with a key derived from `TOKEN_KEY`. Changing `TOKEN_KEY` means reconnecting.
 - The consent screen must be **In production**, or refresh tokens expire after 7 days.
 - Render env: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `TOKEN_KEY`.
+
+## Photos
+
+- Private Supabase Storage bucket `clothing-photos`. The backend uploads with a secret key (`sb_secret_...`, sent in the `apikey` header) and returns 1-hour signed links. Render env: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`.
+- Tests use `tests/fake_storage.py`; never hit real Supabase in tests.
+- Supabase's CDN may serve a deleted photo until its cache expires; check the bucket itself to confirm deletes.
 - Tests use `tests/fake_google.py`, an in-memory Google; never hit the real API in tests.
 - Schema changes to existing tables go in `db.MIGRATIONS` (tracked by `schema_version`), since `create_all` never alters existing tables.
