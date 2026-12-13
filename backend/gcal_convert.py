@@ -11,10 +11,13 @@ END_OF_DAY = time(23, 59)
 def to_google(fields: dict, include_recurrence: bool = True) -> dict:
     repeating = include_recurrence and fields["repeat"] not in ("none", "custom")
     day = first_occurrence(fields["date"], fields["repeat"], fields["weekdays"]) if repeating else fields["date"]
+    private = {"category": fields["category"]}
+    if fields.get("task_id"):
+        private["task_id"] = str(fields["task_id"])
     body = {
         "summary": fields["title"],
         "description": fields["notes"],
-        "extendedProperties": {"private": {"category": fields["category"]}},
+        "extendedProperties": {"private": private},
     }
     if fields["all_day"]:
         body["start"] = {"date": day.isoformat()}
@@ -34,10 +37,13 @@ def local_datetime(value: str) -> datetime:
 def from_google(event: dict) -> list[dict]:
     if event.get("status") == "cancelled":
         return []
+    private = event.get("extendedProperties", {}).get("private", {})
+    task_id = private.get("task_id", "")
     common = {
         "title": event.get("summary") or "(No title)",
         "notes": event.get("description") or "",
-        "category": event.get("extendedProperties", {}).get("private", {}).get("category", ""),
+        "category": private.get("category", ""),
+        "task_id": int(task_id) if task_id.isdigit() else None,
         "google_id": event["id"],
         "google_series_id": event.get("recurringEventId"),
     }

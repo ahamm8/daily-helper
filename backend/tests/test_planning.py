@@ -49,3 +49,35 @@ def test_all_day_events_do_not_block(client, frozen):
 def test_no_plan_for_past_or_far_future(client, frozen):
     assert plan(client, "2027-01-11") is None
     assert plan(client, "2027-02-12") is None
+
+
+def test_lock_in_creates_linked_events_and_stops_suggesting(client, frozen):
+    client.post("/events", json={"title": "Class", "date": "2027-01-12", "start_time": "09:10", "end_time": "21:00"})
+    task_id = client.post("/tasks", json={"title": "Lab report", "duration_min": 90}).json()["id"]
+    assert client.post("/plan/lock", params={"day": "2027-01-12"}).json() == {"locked": 2}
+    events = client.get("/events", params={"start": "2027-01-12", "end": "2027-01-12"}).json()
+    locked = [e for e in events if e["task_id"] == task_id]
+    assert [(e["title"], e["start_time"], e["category"]) for e in locked] == [
+        ("Lab report (1/2)", "08:00:00", "task"), ("Lab report (2/2)", "21:10:00", "task"),
+    ]
+    assert plan(client)["blocks"] == [] and plan(client)["unplanned"] == []
+    assert plan(client, "2027-01-13")["blocks"] == []
+
+
+def test_lock_with_nothing_to_lock(client, frozen):
+    assert client.post("/plan/lock", params={"day": "2027-01-12"}).json() == {"locked": 0}
+
+
+def test_lock_through_google_keeps_task_link(client, frozen, monkeypatch):
+    import gsync
+    from fake_google import FakeCalendar
+    fake = FakeCalendar()
+    monkeypatch.setattr(gsync, "calendar", lambda: fake)
+    task_id = client.post("/tasks", json={"title": "Read", "duration_min": 60}).json()["id"]
+    assert client.post("/plan/lock", params={"day": "2027-01-12"}).json() == {"locked": 1}
+    stored = next(iter(fake.events.values()))
+    assert stored["extendedProperties"]["private"]["task_id"] == str(task_id)
+    client.get("/day", params={"refresh": True})
+    events = client.get("/events", params={"start": "2027-01-12", "end": "2027-01-12"}).json()
+    assert [(e["title"], e["task_id"]) for e in events] == [("Read", task_id)]
+    assert plan(client)["blocks"] == []

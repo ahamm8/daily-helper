@@ -55,6 +55,7 @@ events = Table(
     Column("notes", Text, nullable=False, default=""),
     Column("google_id", String(255), index=True),
     Column("google_series_id", String(255)),
+    Column("task_id", Integer),
 )
 
 tasks = Table(
@@ -102,6 +103,7 @@ MIGRATIONS = [
     ("all", "CREATE INDEX ix_events_google_id ON events (google_id)"),
     ("all", "ALTER TABLE event_series ADD COLUMN google_id VARCHAR(255)"),
     ("postgresql", "ALTER TABLE event_series ALTER COLUMN until DROP NOT NULL"),
+    ("all", "ALTER TABLE events ADD COLUMN task_id INTEGER"),
 ]
 
 engine = None

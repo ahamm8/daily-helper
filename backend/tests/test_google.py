@@ -124,7 +124,7 @@ def test_from_google_timed_instance_converts_to_local_time():
         "extendedProperties": {"private": {"category": "class"}},
     })
     assert rows == [{
-        "title": "ECE 2020", "notes": "", "category": "class", "google_id": "abc_20270112T143000Z",
+        "title": "ECE 2020", "notes": "", "category": "class", "task_id": None, "google_id": "abc_20270112T143000Z",
         "google_series_id": "abc", "date": date(2027, 1, 12), "all_day": False,
         "start_time": time(9, 30), "end_time": time(10, 45),
     }]

@@ -6,7 +6,7 @@ import db
 from db import event_series, events
 from recurrence import occurrence_dates
 
-EVENT_FIELDS = ("date", "all_day", "start_time", "end_time", "title", "category", "notes")
+EVENT_FIELDS = ("date", "all_day", "start_time", "end_time", "title", "category", "notes", "task_id")
 
 EVENT_QUERY = select(
     events,

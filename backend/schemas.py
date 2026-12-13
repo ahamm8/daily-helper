@@ -73,6 +73,7 @@ class EventIn(BaseModel):
     repeat: EventRepeat = "none"
     weekdays: list[int] = []
     until: dt.date | None = None
+    task_id: int | None = None
 
     @model_validator(mode="after")
     def check_times_and_repeat(self):
@@ -113,6 +114,7 @@ class EventOut(BaseModel):
     repeat: EventRepeat
     weekdays: list[int]
     until: dt.date | None
+    task_id: int | None
 
 
 END_OF_DAY = dt.time(23, 59)

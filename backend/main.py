@@ -9,6 +9,7 @@ import db
 import events_db
 import google_api
 import gsync
+import plan_api
 import planning
 import settings_store
 import tasks_db
@@ -134,5 +135,6 @@ def get_day(day: date | None = None, refresh: bool = False):
 app.include_router(api)
 app.include_router(events_api.router)
 app.include_router(tasks_api.router)
+app.include_router(plan_api.router)
 app.include_router(google_api.protected)
 app.include_router(google_api.public)
