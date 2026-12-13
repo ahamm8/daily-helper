@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import delete, func, insert, select, update
 
@@ -138,3 +138,10 @@ def events_for_google_id(google_id: str) -> list[dict]:
     query = EVENT_QUERY.where((events.c.google_id == google_id) | (events.c.google_series_id == google_id))
     with db.engine.connect() as conn:
         return [to_out(r) for r in conn.execute(query.order_by(events.c.date)).mappings()]
+
+
+def upcoming_task_blocks(task_id: int, now: datetime) -> list[dict]:
+    query = EVENT_QUERY.where(events.c.task_id == task_id, events.c.date >= now.date())
+    with db.engine.connect() as conn:
+        rows = [to_out(r) for r in conn.execute(query).mappings()]
+    return [e for e in rows if e["all_day"] or datetime.combine(e["date"], e["start_time"]) > now]

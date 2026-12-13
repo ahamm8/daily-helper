@@ -81,3 +81,35 @@ def test_lock_through_google_keeps_task_link(client, frozen, monkeypatch):
     events = client.get("/events", params={"start": "2027-01-12", "end": "2027-01-12"}).json()
     assert [(e["title"], e["task_id"]) for e in events] == [("Read", task_id)]
     assert plan(client)["blocks"] == []
+
+
+def test_finishing_task_clears_only_upcoming_blocks(client, monkeypatch):
+    now = datetime(2027, 1, 12, 9, 30)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    monkeypatch.setattr(clock, "today", lambda: now.date())
+    task_id = client.post("/tasks", json={"title": "Report", "duration_min": 60}).json()["id"]
+    block = {"date": "2027-01-12", "category": "task", "task_id": task_id}
+    client.post("/events", json={**block, "title": "Report (1/3)", "start_time": "09:00", "end_time": "10:00"})
+    client.post("/events", json={**block, "title": "Report (2/3)", "start_time": "13:00", "end_time": "14:00"})
+    client.post("/events", json={**block, "title": "Report (3/3)", "date": "2027-01-13", "start_time": "08:00", "end_time": "09:00"})
+    client.post("/events", json={"title": "Class", "date": "2027-01-12", "start_time": "15:00", "end_time": "16:00"})
+    assert client.post(f"/tasks/{task_id}/complete").json()["done"] is True
+    events = client.get("/events", params={"start": "2027-01-12", "end": "2027-01-13"}).json()
+    assert [e["title"] for e in events] == ["Report (1/3)", "Class"]
+
+
+def test_finishing_task_clears_blocks_in_google(client, frozen, monkeypatch):
+    import gsync
+    from fake_google import FakeCalendar
+    fake = FakeCalendar()
+    monkeypatch.setattr(gsync, "calendar", lambda: fake)
+    task_id = client.post("/tasks", json={"title": "Read", "duration_min": 60}).json()["id"]
+    client.post("/plan/lock", params={"day": "2027-01-12"})
+    assert len(fake.events) == 1
+    client.post(f"/tasks/{task_id}/complete")
+    assert fake.events == {}
+    assert client.get("/events", params={"start": "2027-01-12", "end": "2027-01-12"}).json() == []
+
+
+def test_complete_missing_task_is_404(client):
+    assert client.post("/tasks/999/complete").status_code == 404
