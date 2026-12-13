@@ -165,6 +165,9 @@ class SettingsIn(BaseModel):
     work_start: dt.time
     work_end: dt.time
     buffer_min: int = Field(ge=0, le=60)
+    notify_on: bool = True
+    notify_mon_thu: dt.time = dt.time(6, 0)
+    notify_fri_sun: dt.time = dt.time(9, 0)
 
     @model_validator(mode="after")
     def check_hours(self):
@@ -200,3 +203,15 @@ class DayOut(BaseModel):
     timed: list[EventOut]
     tasks: list[DayTask]
     plan: PlanOut | None
+
+
+class BriefOut(BaseModel):
+    date: dt.date
+    send_at: dt.datetime
+    title: str
+    body: str
+
+
+class BriefsOut(BaseModel):
+    enabled: bool
+    briefs: list[BriefOut]

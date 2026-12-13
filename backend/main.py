@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 
@@ -19,7 +19,8 @@ import weather
 from auth import require_api_key
 from formality import Level, get_today_formality
 from picker import LAUNDRY_TYPES, rank_outfits
-from schemas import DayOut, ItemIn, ItemOut, OutfitResponse, SettingsIn, WeatherOut, WearRequest
+from brief import DETAIL_DAYS, build_brief, send_time
+from schemas import BriefsOut, DayOut, ItemIn, ItemOut, OutfitResponse, SettingsIn, WeatherOut, WearRequest
 
 
 @asynccontextmanager
@@ -109,18 +110,38 @@ def laundry_done():
     return {"cleaned": db.do_laundry()}
 
 
-def settings_out(settings):
-    return {"work_start": settings.work_start, "work_end": settings.work_end, "buffer_min": settings.buffer_min}
-
-
 @api.get("/settings", response_model=SettingsIn)
 def get_settings():
-    return settings_out(settings_store.load())
+    return settings_store.load_all()
 
 
 @api.put("/settings", response_model=SettingsIn)
 def put_settings(body: SettingsIn):
-    return settings_out(settings_store.save(body.model_dump()))
+    return settings_store.save(body.model_dump())
+
+
+@api.get("/brief", response_model=BriefsOut)
+def get_briefs():
+    gsync.sync_if_due()
+    tasks_db.roll_missed_routines(clock.today())
+    values = settings_store.load_all()
+    today, now = clock.today(), clock.now()
+    try:
+        forecast = weather.get_forecast()
+    except weather.WeatherUnavailable:
+        forecast = {}
+    days = [today + timedelta(days=i) for i in range(7)]
+    events = events_db.list_events(days[0], days[-1])
+    tasks = tasks_db.list_tasks()
+    briefs = []
+    for day in days:
+        send_at = send_time(day, values["notify_mon_thu"], values["notify_fri_sun"])
+        if send_at <= now:
+            continue
+        day_events = [e for e in events if e["date"] == day]
+        detailed = (day - today).days <= DETAIL_DAYS
+        briefs.append(build_brief(day, send_at, forecast.get(day), day_events, tasks, detailed))
+    return {"enabled": values["notify_on"], "briefs": briefs}
 
 
 @api.get("/day", response_model=DayOut)
