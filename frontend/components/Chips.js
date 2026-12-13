@@ -1,15 +1,20 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../constants';
 
-export default function Chips({ options, value, onChange, renderLabel = String }) {
+export default function Chips({ options, value, onChange, renderLabel = String, multi = false }) {
+  function press(option) {
+    if (!multi) return onChange(option);
+    onChange(value.includes(option) ? value.filter((v) => v !== option) : [...value, option]);
+  }
+
   return (
     <View style={styles.row}>
       {options.map((option) => {
-        const selected = option === value;
+        const selected = multi ? value.includes(option) : option === value;
         return (
           <Pressable
             key={String(option)}
-            onPress={() => onChange(option)}
+            onPress={() => press(option)}
             style={[styles.chip, selected && styles.selected]}
           >
             <Text style={[styles.label, selected && styles.selectedLabel]}>{renderLabel(option)}</Text>

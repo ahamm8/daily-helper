@@ -19,7 +19,8 @@ async function request(path, options = {}) {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    const detail = Array.isArray(body.detail) ? body.detail[0].msg : body.detail;
+    const raw = Array.isArray(body.detail) ? body.detail[0].msg : body.detail;
+    const detail = raw && raw.replace(/^Value error, /, '');
     throw new Error(detail || `Server error ${response.status}`);
   }
   return response.status === 204 ? null : response.json();
@@ -34,3 +35,15 @@ export const deleteItem = (id) => request(`/items/${id}`, send('DELETE'));
 export const getOutfit = (formality, rank) => request(`/outfit?formality=${formality}&rank=${rank}`);
 export const wearItems = (itemIds) => request('/outfit/wear', send('POST', { item_ids: itemIds }));
 export const doLaundry = () => request('/laundry', send('POST'));
+
+const withScope = (path, scope) => `${path}?scope=${scope}`;
+
+export const getDay = (dateStr) => request(`/day?day=${dateStr}`);
+export const addEvent = (event) => request('/events', send('POST', event));
+export const updateEvent = (id, event, scope) => request(withScope(`/events/${id}`, scope), send('PUT', event));
+export const deleteEvent = (id, scope) => request(withScope(`/events/${id}`, scope), send('DELETE'));
+export const addTask = (task) => request('/tasks', send('POST', task));
+export const updateTask = (id, task) => request(`/tasks/${id}`, send('PUT', task));
+export const deleteTask = (id) => request(`/tasks/${id}`, send('DELETE'));
+export const completeTask = (id) => request(`/tasks/${id}/complete`, send('POST'));
+export const reopenTask = (id) => request(`/tasks/${id}/reopen`, send('POST'));

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import PlannerScreen from './screens/PlannerScreen';
 import TodayScreen from './screens/TodayScreen';
 import WardrobeScreen from './screens/WardrobeScreen';
 import { theme } from './constants';
 
 const TABS = [
   { key: 'today', label: 'Today' },
+  { key: 'planner', label: 'Planner' },
   { key: 'wardrobe', label: 'Wardrobe' },
 ];
 
@@ -18,7 +20,9 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
         <View style={styles.screen}>
-          {tab === 'today' ? <TodayScreen /> : <WardrobeScreen />}
+          {tab === 'today' && <TodayScreen />}
+          {tab === 'planner' && <PlannerScreen />}
+          {tab === 'wardrobe' && <WardrobeScreen />}
         </View>
         <View style={styles.tabBar}>
           {TABS.map(({ key, label }) => (

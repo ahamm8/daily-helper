@@ -31,6 +31,9 @@
     "owner": "ahamm8",
     "updates": {
       "url": "https://u.expo.dev/2d7609c8-6bfa-4dbb-acec-c7b7670c84ff"
-    }
+    },
+    "plugins": [
+      "@react-native-community/datetimepicker"
+    ]
   }
 }
