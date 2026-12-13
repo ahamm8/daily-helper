@@ -32,13 +32,14 @@ export const getItems = () => request('/items');
 export const addItem = (item) => request('/items', send('POST', item));
 export const updateItem = (id, item) => request(`/items/${id}`, send('PUT', item));
 export const deleteItem = (id) => request(`/items/${id}`, send('DELETE'));
-export const getOutfit = (formality, rank) => request(`/outfit?formality=${formality}&rank=${rank}`);
+export const getOutfit = (formality, rank) =>
+  request(`/outfit?rank=${rank}${formality === 'auto' ? '' : `&formality=${formality}`}`);
 export const wearItems = (itemIds) => request('/outfit/wear', send('POST', { item_ids: itemIds }));
 export const doLaundry = () => request('/laundry', send('POST'));
 
 const withScope = (path, scope) => `${path}?scope=${scope}`;
 
-export const getDay = (dateStr) => request(`/day?day=${dateStr}`);
+export const getDay = (dateStr, refresh = false) => request(`/day?day=${dateStr}${refresh ? '&refresh=true' : ''}`);
 export const addEvent = (event) => request('/events', send('POST', event));
 export const updateEvent = (id, event, scope) => request(withScope(`/events/${id}`, scope), send('PUT', event));
 export const deleteEvent = (id, scope) => request(withScope(`/events/${id}`, scope), send('DELETE'));

@@ -49,7 +49,9 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
   const [end, setEnd] = useState(
     item?.end_time ? timeOn(baseDate, item.end_time) : new Date(nextHour(baseDate).getTime() + 60 * 60000)
   );
-  const [until, setUntil] = useState(item?.until ? parseDate(item.until) : addDays(baseDate, DEFAULT_SERIES_DAYS));
+  const [until, setUntil] = useState(
+    item?.until ? parseDate(item.until) : item && item.repeat !== 'none' ? null : addDays(baseDate, DEFAULT_SERIES_DAYS)
+  );
 
   const [hasDue, setHasDue] = useState(item ? Boolean(item.due_date) : true);
   const [hasTime, setHasTime] = useState(Boolean(item?.due_time && !item.due_time.startsWith('23:59')));
@@ -80,7 +82,7 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
       notes,
       repeat,
       weekdays: repeat === 'weekly' ? weekdays : [],
-      until: repeat === 'none' ? null : toDateStr(until),
+      until: repeat === 'none' || !until ? null : toDateStr(until),
     };
   }
 
@@ -166,11 +168,16 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
           {canRepeat && (
             <View style={styles.card}>
               <Text style={styles.label}>Repeat</Text>
-              <Chips options={REPEATS} value={repeat} onChange={setRepeat} renderLabel={(r) => REPEAT_LABELS[r]} />
+              {repeat === 'custom' ? (
+                <Text style={styles.hint}>Custom repeat. Change the pattern in Google Calendar.</Text>
+              ) : (
+                <Chips options={REPEATS} value={repeat} onChange={setRepeat} renderLabel={(r) => REPEAT_LABELS[r]} />
+              )}
               {repeat === 'weekly' && (
                 <Chips options={[0, 1, 2, 3, 4, 5, 6]} value={weekdays} onChange={setWeekdays} multi renderLabel={(d) => WEEKDAYS[d]} />
               )}
-              {isEvent && repeat !== 'none' && <PickerRow label="Ends on" value={until} mode="date" onChange={setUntil} />}
+              {isEvent && repeat !== 'none' && until && <PickerRow label="Ends on" value={until} mode="date" onChange={setUntil} />}
+              {isEvent && repeat !== 'none' && !until && <Text style={styles.hint}>Never ends (set in Google Calendar)</Text>}
             </View>
           )}
 

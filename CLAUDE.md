@@ -28,8 +28,8 @@ Priority order (changed 2026-12-12): get the app working anywhere on the phone, 
 
 - **V1: Outfit picker (built).** Wardrobe CRUD in SQLite, today's weather from Open-Meteo (Athens, GA), manual formality choice, rule-based picker with reasons, "Wear this", "Reroll", laundry tracking.
 - **Deploy.** Host the backend online so the app works away from home Wi-Fi; protect it with an API key.
-- **V2: Planner.** Tasks (optional due date, duration, priority 1-3, category, recurring) and events, entered through a Google Calendar-style add/edit screen.
-- **V3: Google Calendar sync.** Also replaces the manual formality choice with calendar data.
+- **V2: Planner (built).** Tasks (due date + time defaulting to 11:59 PM, duration, priority 1-3, category, recurring) and events (repeating series materialized one row per occurrence, end date required, max 1 year; edit/delete scope this / following / all).
+- **V3: Google Calendar sync (built, needs live test).** Two-way, write-through: app writes go to Google first, then a windowed pull (30 days back, 400 ahead) reconciles local rows by (google_id, date). Google is the source of truth once connected. Google rules the app can't express are `custom`. Formality is inferred from today's events (dressy keywords / any events = class / empty = casual).
 - **V4: Greedy time-block scheduler.** Fits tasks into free calendar time.
 - **V5: Morning notification and polish.**
 - **Backlog:** photos for clothing items, outfit picker refinements.
@@ -53,3 +53,12 @@ Priority order (changed 2026-12-12): get the app working anywhere on the phone, 
 - **Keep-awake:** `.github/workflows/keep-awake.yml` pings `/` every 10 min, 10:00-04:50 UTC (about 5-6 AM to midnight Eastern, ~590 of Render's 750 free hours/month). Needs repo variable `BACKEND_URL`. The ping also keeps Supabase from pausing.
 - **App:** published to Expo Go with `eas update --channel production --environment production`. `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_API_KEY` live in the EAS `production` environment. For local dev, copy `frontend/.env.example` to `frontend/.env.local` (git-ignored).
 - Render's filesystem is wiped on restart: never store files on it (photos go to Supabase Storage).
+
+## Google Calendar
+
+- OAuth web flow on the backend: `POST /google/connect` returns a consent URL with a one-time state; `/google/callback` is public and validated by that state. Scope `calendar.events`.
+- Refresh token is Fernet-encrypted with a key derived from `TOKEN_KEY`. Changing `TOKEN_KEY` means reconnecting.
+- The consent screen must be **In production**, or refresh tokens expire after 7 days.
+- Render env: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `TOKEN_KEY`.
+- Tests use `tests/fake_google.py`, an in-memory Google; never hit the real API in tests.
+- Schema changes to existing tables go in `db.MIGRATIONS` (tracked by `schema_version`), since `create_all` never alters existing tables.

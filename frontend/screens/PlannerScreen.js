@@ -21,12 +21,12 @@ export default function PlannerScreen() {
   shownDay.current = dayStr;
   const isToday = dayStr === toDateStr(new Date());
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (refresh = false) => {
     setLoading(true);
     const cached = await loadDay(dayStr);
     if (cached && shownDay.current === dayStr) setDay(cached);
     try {
-      const fresh = await api.getDay(dayStr);
+      const fresh = await api.getDay(dayStr, refresh);
       await saveDay(dayStr, fresh);
       if (shownDay.current !== dayStr) return;
       setDay(fresh);
@@ -63,7 +63,7 @@ export default function PlannerScreen() {
     <View style={styles.flex}>
       <ScrollView
         contentContainerStyle={styles.container}
-        refreshControl={<RefreshControl refreshing={loading && day !== null} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={loading && day !== null} onRefresh={() => load(true)} />}
       >
         <View style={styles.header}>
           <Text style={styles.title}>{formatLongDate(selected)}</Text>

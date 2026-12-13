@@ -3,10 +3,10 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } 
 import Chips from '../components/Chips';
 import OutfitCard from '../components/OutfitCard';
 import * as api from '../api';
-import { DEFAULT_LEVEL, LEVELS, theme } from '../constants';
+import { LEVEL_LABELS, LEVELS, theme } from '../constants';
 
 export default function TodayScreen() {
-  const [level, setLevel] = useState(DEFAULT_LEVEL);
+  const [level, setLevel] = useState('auto');
   const [rank, setRank] = useState(0);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -57,7 +57,12 @@ export default function TodayScreen() {
 
       <View style={styles.section}>
         <Text style={styles.label}>How dressy?</Text>
-        <Chips options={LEVELS} value={level} onChange={changeLevel} />
+        <Chips options={LEVELS} value={level} onChange={changeLevel} renderLabel={(l) => LEVEL_LABELS[l]} />
+        {data && (
+          <Text style={styles.reason}>
+            {level === 'auto' ? `${LEVEL_LABELS[data.formality]}: ${data.formality_reason}` : data.formality_reason}
+          </Text>
+        )}
       </View>
 
       {loading && !data && (
@@ -114,6 +119,7 @@ const styles = StyleSheet.create({
   temp: { fontSize: 28, fontWeight: '700', color: theme.text },
   section: { gap: 8 },
   label: { fontSize: 14, color: theme.muted },
+  reason: { fontSize: 14, color: theme.text },
   muted: { color: theme.muted, textAlign: 'center' },
   note: { backgroundColor: '#fff4d6', color: '#7a5a00', padding: 12, borderRadius: 8 },
   error: { color: '#d33' },
