@@ -151,7 +151,7 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {!item && <Chips options={['event', 'task']} value={kind} onChange={setKind} renderLabel={(k) => (k === 'event' ? 'Event' : 'Task')} />}
 
-          <TextInput style={styles.titleInput} placeholder="Title" value={title} onChangeText={setTitle} autoFocus={!item} />
+          <TextInput placeholderTextColor={theme.muted} keyboardAppearance="dark" style={styles.titleInput} placeholder="Title" value={title} onChangeText={setTitle} autoFocus={!item} />
 
           {isEvent ? (
             <View style={styles.card}>
@@ -196,8 +196,8 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
           )}
 
           <View style={styles.card}>
-            <TextInput style={styles.input} placeholder="Category (e.g. class, work, gym)" value={category} onChangeText={setCategory} autoCapitalize="none" />
-            <TextInput style={[styles.input, styles.notes]} placeholder="Notes" value={notes} onChangeText={setNotes} multiline />
+            <TextInput placeholderTextColor={theme.muted} keyboardAppearance="dark" style={styles.input} placeholder="Category (e.g. class, work, gym)" value={category} onChangeText={setCategory} autoCapitalize="none" />
+            <TextInput placeholderTextColor={theme.muted} keyboardAppearance="dark" style={[styles.input, styles.notes]} placeholder="Notes" value={notes} onChangeText={setNotes} multiline />
           </View>
 
           {item && !isEvent && (
@@ -228,6 +228,7 @@ function PickerRow({ label, value, mode, onChange }) {
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
       <DateTimePicker
+        themeVariant="dark"
         value={value}
         mode={mode}
         display="compact"
@@ -263,17 +264,17 @@ const styles = StyleSheet.create({
   headerSpacer: { width: 56 },
   disabled: { opacity: 0.4 },
   body: { padding: 16, gap: 14, paddingBottom: 48 },
-  titleInput: { fontSize: 22, fontWeight: '600', backgroundColor: theme.card, borderRadius: 12, padding: 14 },
+  titleInput: { fontSize: 22, fontWeight: '600', color: theme.text, backgroundColor: theme.card, borderRadius: 12, padding: 14 },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 14, gap: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 36 },
   rowLabel: { fontSize: 16, color: theme.text },
   label: { fontSize: 14, color: theme.muted },
   hint: { fontSize: 13, color: theme.muted },
-  input: { borderWidth: 1, borderColor: theme.border, borderRadius: 8, padding: 10, fontSize: 16 },
+  input: { borderWidth: 1, borderColor: theme.border, borderRadius: 8, padding: 10, fontSize: 16, color: theme.text },
   notes: { minHeight: 70, textAlignVertical: 'top' },
   deleteButton: { alignItems: 'center', padding: 14, backgroundColor: theme.card, borderRadius: 12 },
-  deleteText: { color: '#e03131', fontSize: 16, fontWeight: '600' },
-  finishText: { color: '#2a8a3a', fontSize: 16, fontWeight: '600' },
+  deleteText: { color: theme.danger, fontSize: 16, fontWeight: '600' },
+  finishText: { color: theme.success, fontSize: 16, fontWeight: '600' },
   footer: {
     paddingHorizontal: 16,
     paddingTop: 12,

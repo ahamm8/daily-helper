@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   hourLabel: { width: LABEL_WIDTH, fontSize: 11, color: theme.muted, marginTop: -7 },
   hourLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: theme.border },
   eventsArea: { position: 'absolute', top: 0, bottom: 0, left: LABEL_WIDTH, right: 4 },
-  event: { position: 'absolute', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, borderWidth: 1, borderColor: '#fff' },
+  event: { position: 'absolute', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, borderWidth: 1, borderColor: theme.card },
   eventTitle: { color: '#fff', fontWeight: '700', fontSize: 13 },
   eventTime: { color: '#fff', fontSize: 11, opacity: 0.9 },
   planned: {
@@ -111,11 +111,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: theme.accent,
-    backgroundColor: '#eef3fe',
+    backgroundColor: theme.plannedBg,
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
   plannedTitle: { color: theme.accent, fontWeight: '700', fontSize: 13 },
   plannedTime: { color: theme.accent, fontSize: 11 },
-  nowLine: { position: 'absolute', left: -4, right: 0, height: 2, backgroundColor: '#e03131' },
+  nowLine: { position: 'absolute', left: -4, right: 0, height: 2, backgroundColor: theme.danger },
 });

@@ -148,6 +148,7 @@ function TimeRow({ label, value, onChange }) {
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
       <DateTimePicker
+        themeVariant="dark"
         value={timeOn(new Date(), value)}
         mode="time"
         display="compact"
@@ -166,9 +167,9 @@ const styles = StyleSheet.create({
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 16, gap: 10 },
   heading: { fontSize: 18, fontWeight: '700', color: theme.text },
   muted: { color: theme.muted },
-  connected: { color: '#2a8a3a', fontSize: 16, fontWeight: '600' },
-  error: { color: '#d33' },
+  connected: { color: theme.success, fontSize: 16, fontWeight: '600' },
+  error: { color: theme.danger },
   button: { backgroundColor: theme.accent, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  danger: { color: '#d33', fontSize: 16, fontWeight: '600' },
+  danger: { color: theme.danger, fontSize: 16, fontWeight: '600' },
 });

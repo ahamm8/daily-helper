@@ -41,6 +41,6 @@ const styles = StyleSheet.create({
   text: { flex: 1 },
   title: { fontSize: 16, color: theme.text },
   details: { fontSize: 13, color: theme.muted },
-  overdue: { color: '#e03131' },
-  highDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#e03131' },
+  overdue: { color: theme.danger },
+  highDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.danger },
 });

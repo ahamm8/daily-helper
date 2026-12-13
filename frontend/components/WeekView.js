@@ -56,7 +56,7 @@ export default function WeekView({ reloadKey, onOpen }) {
   return (
     <ScrollView
       contentContainerStyle={styles.container}
-      refreshControl={<RefreshControl refreshing={loading && week !== null} onRefresh={load} />}
+      refreshControl={<RefreshControl tintColor={theme.muted} refreshing={loading && week !== null} onRefresh={load} />}
     >
       <View style={styles.nav}>
         <Pressable onPress={() => setMonday(addDays(monday, -7))} hitSlop={12}>
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   arrow: { fontSize: 28, color: theme.accent, fontWeight: '600', marginTop: -4 },
   range: { fontSize: 20, fontWeight: '800', color: theme.text },
   link: { fontSize: 16, color: theme.accent, fontWeight: '600' },
-  error: { color: '#d33' },
+  error: { color: theme.danger },
   muted: { color: theme.muted },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 14, gap: 2 },
   past: { opacity: 0.5 },
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   dayTitle: { fontSize: 13, fontWeight: '700', color: theme.muted, letterSpacing: 0.5 },
   today: { color: theme.accent },
   load: { fontSize: 13, color: theme.muted },
-  overloaded: { color: '#d9480f', fontWeight: '700' },
+  overloaded: { color: theme.warning, fontWeight: '700' },
   eventRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   eventTime: { width: 68, fontSize: 14, color: theme.muted },

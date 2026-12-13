@@ -11,10 +11,16 @@ export const COLOR_SWATCHES = {
 };
 
 export const theme = {
-  bg: '#f4f4f6',
-  card: '#fff',
-  text: '#1c1c1e',
-  muted: '#6e6e73',
-  accent: '#2f6fed',
-  border: '#d1d1d6',
+  bg: '#05080f',
+  card: '#0e1a2f',
+  text: '#dfe6f2',
+  muted: '#8593ab',
+  accent: '#4f86ee',
+  border: '#1f2e4a',
+  danger: '#ff6b6b',
+  success: '#5fcf80',
+  warning: '#f0a35e',
+  noteBg: '#2b2410',
+  noteText: '#f2d27a',
+  plannedBg: '#13264a',
 };

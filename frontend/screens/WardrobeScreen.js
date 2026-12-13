@@ -151,5 +151,5 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, color: theme.text },
   muted: { color: theme.muted },
   empty: { textAlign: 'center', color: theme.muted, padding: 24 },
-  error: { color: '#d33', paddingHorizontal: 16, paddingBottom: 8 },
+  error: { color: theme.danger, paddingHorizontal: 16, paddingBottom: 8 },
 });

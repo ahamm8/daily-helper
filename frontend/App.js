@@ -45,7 +45,7 @@ export default function App() {
             </Pressable>
           ))}
         </View>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
       </SafeAreaView>
     </SafeAreaProvider>
   );

@@ -84,7 +84,7 @@ export default function PlannerScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.container}
-          refreshControl={<RefreshControl refreshing={loading && day !== null} onRefresh={() => load(true)} />}
+          refreshControl={<RefreshControl tintColor={theme.muted} refreshing={loading && day !== null} onRefresh={() => load(true)} />}
         >
           <View style={styles.header}>
             <Text style={styles.title}>{formatLongDate(selected)}</Text>
@@ -188,13 +188,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   title: { fontSize: 24, fontWeight: '800', color: theme.text, flexShrink: 1 },
   link: { fontSize: 16, color: theme.accent, fontWeight: '600' },
-  banner: { backgroundColor: '#fff4d6', color: '#7a5a00', padding: 10, borderRadius: 8 },
+  banner: { backgroundColor: theme.noteBg, color: theme.noteText, padding: 10, borderRadius: 8 },
   muted: { color: theme.muted },
   allDay: { borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
   allDayText: { color: '#fff', fontWeight: '700' },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 14 },
   planHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  unplanned: { color: '#b35c00', marginTop: 6 },
+  unplanned: { color: theme.warning, marginTop: 6 },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: theme.text, marginBottom: 4 },
   fab: {
     position: 'absolute',

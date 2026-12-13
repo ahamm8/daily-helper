@@ -91,7 +91,7 @@ export default function TodayScreen() {
     if (canSkip) labels.push('No jacket');
     labels.push('Cancel');
     ActionSheetIOS.showActionSheetWithOptions(
-      { title: `Swap ${current.type}`, options: labels, cancelButtonIndex: labels.length - 1 },
+      { title: `Swap ${current.type}`, options: labels, cancelButtonIndex: labels.length - 1, userInterfaceStyle: 'dark' },
       (index) => {
         if (index === labels.length - 1) return;
         const picked = index < choices.length ? choices[index] : null;
@@ -112,7 +112,7 @@ export default function TodayScreen() {
   const suggestion = Object.fromEntries(shown.map((p) => [p.item.type, p.item.id]));
 
   return (
-    <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={loading} onRefresh={loadAll} />}>
+    <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl tintColor={theme.muted} refreshing={loading} onRefresh={loadAll} />}>
       <Text style={styles.title}>Today</Text>
 
       {!outfit && !day && !error && (
@@ -219,8 +219,8 @@ const styles = StyleSheet.create({
   reason: { fontSize: 14, color: theme.muted },
   muted: { color: theme.muted, textAlign: 'center' },
   mutedLeft: { color: theme.muted },
-  note: { backgroundColor: '#fff4d6', color: '#7a5a00', padding: 12, borderRadius: 8 },
-  error: { color: '#d33' },
+  note: { backgroundColor: theme.noteBg, color: theme.noteText, padding: 12, borderRadius: 8 },
+  error: { color: theme.danger },
   buttons: { flexDirection: 'row', gap: 12 },
   button: {
     flex: 1,
@@ -236,5 +236,5 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 17, fontWeight: '600', color: theme.text },
   primaryText: { color: '#fff' },
   link: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: theme.accent },
-  worn: { fontSize: 17, fontWeight: '600', color: '#2a8a3a' },
+  worn: { fontSize: 17, fontWeight: '600', color: theme.success },
 });

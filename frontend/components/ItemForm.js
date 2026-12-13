@@ -36,6 +36,8 @@ export default function ItemForm({ item, onSubmit, onCancel, onDelete }) {
     <View style={styles.card}>
       <Text style={styles.title}>{item ? 'Edit item' : 'Add item'}</Text>
       <TextInput
+        placeholderTextColor={theme.muted}
+        keyboardAppearance="dark"
         style={styles.input}
         placeholder="Name (e.g. Gray hoodie)"
         value={name}
@@ -116,7 +118,7 @@ const styles = StyleSheet.create({
   noPhotoText: { color: theme.muted, fontSize: 12 },
   photoButtons: { gap: 8 },
   photoLink: { color: theme.accent, fontSize: 16, fontWeight: '600' },
-  photoRemove: { color: '#e03131', fontSize: 15 },
+  photoRemove: { color: theme.danger, fontSize: 15 },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 16, margin: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '700', color: theme.text },
   input: {
@@ -125,6 +127,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
+    color: theme.text,
   },
   field: { gap: 6 },
   label: { fontSize: 14, color: theme.muted },
@@ -142,5 +145,5 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   buttonText: { fontSize: 16, color: theme.text, fontWeight: '600' },
   primaryText: { color: '#fff' },
-  dangerText: { color: '#d33' },
+  dangerText: { color: theme.danger },
 });
