@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, Alert, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import NextUpCard from '../components/NextUpCard';
 import OutfitCard from '../components/OutfitCard';
 import OutfitPicker from '../components/OutfitPicker';
@@ -18,6 +18,8 @@ export default function TodayScreen() {
   const [now, setNow] = useState(new Date());
   const [sheet, setSheet] = useState(null);
   const [picking, setPicking] = useState(false);
+  const [swaps, setSwaps] = useState({});
+  const [wardrobe, setWardrobe] = useState(null);
 
   const loadOutfit = useCallback(async () => {
     try {
@@ -48,6 +50,11 @@ export default function TodayScreen() {
   }, [loadOutfit]);
 
   useEffect(() => {
+    setSwaps({});
+    setWardrobe(null);
+  }, [outfit]);
+
+  useEffect(() => {
     loadDay();
     const timer = setInterval(() => setNow(new Date()), 60 * 1000);
     const subscription = AppState.addEventListener('change', (state) => {
@@ -61,11 +68,36 @@ export default function TodayScreen() {
 
   async function wear() {
     try {
-      await api.wearItems(outfit.picks.map((p) => p.item.id));
+      await api.wearItems(shown.map((p) => p.item.id));
       loadOutfit();
     } catch (e) {
       Alert.alert('Could not save', e.message);
     }
+  }
+
+  async function swap(current) {
+    let items = wardrobe;
+    try {
+      if (!items) {
+        items = await api.getItems();
+        setWardrobe(items);
+      }
+    } catch (e) {
+      return Alert.alert('Could not load wardrobe', e.message);
+    }
+    const choices = items.filter((i) => i.type === current.type && i.clean);
+    const labels = choices.map((i) => (i.id === current.id ? `${i.name} ✓` : i.name));
+    const canSkip = current.type === 'outerwear';
+    if (canSkip) labels.push('No jacket');
+    labels.push('Cancel');
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: `Swap ${current.type}`, options: labels, cancelButtonIndex: labels.length - 1 },
+      (index) => {
+        if (index === labels.length - 1) return;
+        const picked = index < choices.length ? choices[index] : null;
+        setSwaps((s) => ({ ...s, [current.type]: picked }));
+      }
+    );
   }
 
   function closeSheet(saved) {
@@ -74,7 +106,10 @@ export default function TodayScreen() {
   }
 
   const worn = outfit?.worn_today ?? [];
-  const suggestion = Object.fromEntries((outfit?.picks ?? []).map((p) => [p.item.type, p.item.id]));
+  const shown = (outfit?.picks ?? [])
+    .map((p) => (p.item.type in swaps ? swaps[p.item.type] && { item: swaps[p.item.type], reason: swaps[p.item.type].id === p.item.id ? p.reason : 'Your pick' } : p))
+    .filter(Boolean);
+  const suggestion = Object.fromEntries(shown.map((p) => [p.item.type, p.item.id]));
 
   return (
     <ScrollView contentContainerStyle={styles.container} refreshControl={<RefreshControl refreshing={loading} onRefresh={loadAll} />}>
@@ -107,10 +142,10 @@ export default function TodayScreen() {
               ))}
               {outfit.picks.length > 0 && (
                 <>
-                  <OutfitCard picks={outfit.picks} />
+                  <OutfitCard picks={shown} onChange={swap} />
                   <Text style={styles.muted}>Option {outfit.rank + 1} of {outfit.total}</Text>
                   <View style={styles.buttons}>
-                    <Pressable style={[styles.button, styles.primary]} onPress={wear}>
+                    <Pressable style={[styles.button, styles.primary, shown.length === 0 && styles.disabled]} onPress={wear} disabled={shown.length === 0}>
                       <Text style={[styles.buttonText, styles.primaryText]}>Wear this</Text>
                     </Pressable>
                     <Pressable
