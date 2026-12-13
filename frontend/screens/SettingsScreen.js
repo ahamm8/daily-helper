@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import * as api from '../api';
+import Chips from '../components/Chips';
+import { timeOn, toTimeStr } from '../dates';
 import { theme } from '../constants';
 
 export default function SettingsScreen() {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
+  const [hours, setHours] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      setStatus(await api.googleStatus());
+      const [google, settings] = await Promise.all([api.googleStatus(), api.getSettings()]);
+      setStatus(google);
+      setHours(settings);
       setError(null);
     } catch (e) {
       setError(e.message);
@@ -30,6 +36,17 @@ export default function SettingsScreen() {
       await Linking.openURL(url);
     } catch (e) {
       Alert.alert('Could not start sign-in', e.message);
+    }
+  }
+
+  async function saveHours(changes) {
+    const next = { ...hours, ...changes };
+    setHours(next);
+    try {
+      setHours(await api.saveSettings(next));
+    } catch (e) {
+      Alert.alert('Could not save', e.message);
+      load();
     }
   }
 
@@ -79,11 +96,44 @@ export default function SettingsScreen() {
           </>
         )}
       </View>
+
+      {hours && (
+        <View style={styles.card}>
+          <Text style={styles.heading}>Planning</Text>
+          <Text style={styles.muted}>Tasks are only suggested inside these hours.</Text>
+          <TimeRow label="Start" value={hours.work_start} onChange={(t) => saveHours({ work_start: t })} />
+          <TimeRow label="End" value={hours.work_end} onChange={(t) => saveHours({ work_end: t })} />
+          <Text style={styles.label}>Break around events</Text>
+          <Chips
+            options={[0, 5, 10, 15]}
+            renderLabel={(m) => (m ? `${m} min` : 'None')}
+            value={hours.buffer_min}
+            onChange={(m) => saveHours({ buffer_min: m })}
+          />
+        </View>
+      )}
     </ScrollView>
   );
 }
 
+function TimeRow({ label, value, onChange }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.label}>{label}</Text>
+      <DateTimePicker
+        value={timeOn(new Date(), value)}
+        mode="time"
+        display="compact"
+        minuteInterval={5}
+        onValueChange={(_, picked) => onChange(toTimeStr(picked))}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  label: { fontSize: 16, color: theme.text },
   container: { padding: 16, gap: 16 },
   title: { fontSize: 32, fontWeight: '800', color: theme.text },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 16, gap: 10 },

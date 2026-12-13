@@ -54,6 +54,15 @@ export default function PlannerScreen() {
     }
   }
 
+  async function lockIn() {
+    try {
+      await api.lockPlan(dayStr);
+      load();
+    } catch (e) {
+      Alert.alert('Could not lock in', e.message);
+    }
+  }
+
   function closeSheet(saved) {
     setSheet(null);
     if (saved) load();
@@ -108,8 +117,34 @@ export default function PlannerScreen() {
               ))}
             </View>
 
+            {day.plan && (day.plan.blocks.length > 0 || day.plan.unplanned.length > 0) && (
+              <View style={styles.card}>
+                <View style={styles.planHeader}>
+                  <Text style={styles.sectionTitle}>Suggested plan</Text>
+                  {day.plan.blocks.length > 0 && (
+                    <Pressable onPress={lockIn}>
+                      <Text style={styles.link}>Lock in</Text>
+                    </Pressable>
+                  )}
+                </View>
+                <Text style={styles.muted}>
+                  {day.plan.blocks.length} block{day.plan.blocks.length === 1 ? '' : 's'} on the timeline (dashed).
+                </Text>
+                {day.plan.unplanned.map((u) => (
+                  <Text key={u.task_id} style={styles.unplanned}>
+                    Not planned: {u.title} ({u.minutes} min), {u.reason}
+                  </Text>
+                ))}
+              </View>
+            )}
+
             <View style={styles.card}>
-              <DayTimeline events={day.timed} isToday={isToday} onPressEvent={(event) => setSheet({ kind: 'event', item: event })} />
+              <DayTimeline
+                events={day.timed}
+                planned={day.plan?.blocks ?? []}
+                isToday={isToday}
+                onPressEvent={(event) => setSheet({ kind: 'event', item: event })}
+              />
             </View>
           </>
         )}
@@ -144,6 +179,8 @@ const styles = StyleSheet.create({
   allDay: { borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
   allDayText: { color: '#fff', fontWeight: '700' },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 14 },
+  planHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  unplanned: { color: '#b35c00', marginTop: 6 },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: theme.text, marginBottom: 4 },
   fab: {
     position: 'absolute',

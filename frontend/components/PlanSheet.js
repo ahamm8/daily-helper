@@ -83,6 +83,7 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
       repeat,
       weekdays: repeat === 'weekly' ? weekdays : [],
       until: repeat === 'none' || !until ? null : toDateStr(until),
+      task_id: item?.task_id ?? null,
     };
   }
 

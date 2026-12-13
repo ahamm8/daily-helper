@@ -52,3 +52,7 @@ export const reopenTask = (id) => request(`/tasks/${id}/reopen`, send('POST'));
 export const googleStatus = () => request('/google/status');
 export const googleConnect = () => request('/google/connect', send('POST'));
 export const googleDisconnect = () => request('/google/disconnect', send('POST'));
+
+export const getSettings = () => request('/settings');
+export const saveSettings = (settings) => request('/settings', send('PUT', settings));
+export const lockPlan = (dateStr) => request(`/plan/lock?day=${dateStr}`, send('POST'));

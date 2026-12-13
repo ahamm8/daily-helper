@@ -31,8 +31,12 @@ function layoutColumns(events) {
   return { placed, columnCount: Math.max(1, columnEnds.length) };
 }
 
-export default function DayTimeline({ events, isToday, onPressEvent }) {
-  const earliest = events.map((e) => Math.floor(minutesOf(e.start_time) / 60));
+const clockOf = (isoDateTime) => isoDateTime.slice(11, 16);
+
+export default function DayTimeline({ events, planned = [], isToday, onPressEvent }) {
+  const earliest = [...events.map((e) => e.start_time), ...planned.map((b) => clockOf(b.start))].map((t) =>
+    Math.floor(minutesOf(t) / 60)
+  );
   const startHour = Math.min(DEFAULT_START_HOUR, ...earliest);
   const hours = Array.from({ length: 24 - startHour }, (_, i) => startHour + i);
   const top = (minutes) => ((minutes - startHour * 60) / 60) * HOUR_HEIGHT;
@@ -70,6 +74,23 @@ export default function DayTimeline({ events, isToday, onPressEvent }) {
             </Text>
           </Pressable>
         ))}
+        {planned.map((block) => {
+          const start = minutesOf(clockOf(block.start));
+          const end = minutesOf(clockOf(block.end));
+          return (
+            <View
+              key={`${block.task_id}-${block.part}`}
+              style={[styles.planned, { top: top(start), height: Math.max(top(end) - top(start) - 2, 22) }]}
+            >
+              <Text numberOfLines={1} style={styles.plannedTitle}>
+                {block.title}{block.parts > 1 ? ` (${block.part}/${block.parts})` : ''}
+              </Text>
+              <Text numberOfLines={1} style={styles.plannedTime}>
+                {formatTime(clockOf(block.start))} – {formatTime(clockOf(block.end))} · suggested
+              </Text>
+            </View>
+          );
+        })}
         {isToday && nowMinutes >= startHour * 60 && <View style={[styles.nowLine, { top: top(nowMinutes) }]} />}
       </View>
     </View>
@@ -84,5 +105,19 @@ const styles = StyleSheet.create({
   event: { position: 'absolute', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, borderWidth: 1, borderColor: '#fff' },
   eventTitle: { color: '#fff', fontWeight: '700', fontSize: 13 },
   eventTime: { color: '#fff', fontSize: 11, opacity: 0.9 },
+  planned: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: theme.accent,
+    backgroundColor: '#eef3fe',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  plannedTitle: { color: theme.accent, fontWeight: '700', fontSize: 13 },
+  plannedTime: { color: theme.accent, fontSize: 11 },
   nowLine: { position: 'absolute', left: -4, right: 0, height: 2, backgroundColor: '#e03131' },
 });
