@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Column, Date, ForeignKey, Integer, MetaData, String, Table, Text, Time,
+    Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, MetaData, String, Table, Text, Time,
     create_engine, delete, insert, select, text, update,
 )
 
@@ -52,6 +52,25 @@ events = Table(
     Column("title", String(100), nullable=False),
     Column("category", String(30), nullable=False, default=""),
     Column("notes", Text, nullable=False, default=""),
+)
+
+tasks = Table(
+    "tasks",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("title", String(100), nullable=False),
+    Column("due_date", Date),
+    Column("due_time", Time),
+    Column("duration_min", Integer, nullable=False, default=30),
+    Column("priority", Integer, nullable=False, default=2),
+    Column("category", String(30), nullable=False, default=""),
+    Column("notes", Text, nullable=False, default=""),
+    Column("repeat", String(10), nullable=False, default="none"),
+    Column("weekdays", String(20), nullable=False, default=""),
+    Column("done", Boolean, nullable=False, default=False),
+    Column("done_at", DateTime),
+    CheckConstraint("priority BETWEEN 1 AND 3", name="tasks_priority_range"),
+    CheckConstraint("duration_min > 0", name="tasks_duration_positive"),
 )
 
 engine = None

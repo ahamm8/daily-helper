@@ -103,3 +103,40 @@ class EventOut(BaseModel):
     repeat: Repeat
     weekdays: list[int]
     until: dt.date | None
+
+
+END_OF_DAY = dt.time(23, 59)
+
+
+class TaskIn(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    due_date: dt.date | None = None
+    due_time: dt.time | None = None
+    duration_min: int = Field(default=30, ge=5, le=12 * 60)
+    priority: int = Field(default=2, ge=1, le=3)
+    category: str = Field(default="", max_length=30)
+    notes: str = ""
+    repeat: Repeat = "none"
+    weekdays: list[int] = []
+
+    @model_validator(mode="after")
+    def check_due_and_repeat(self):
+        if self.due_date is None:
+            self.due_time = None
+        elif self.due_time is None:
+            self.due_time = END_OF_DAY
+        if self.repeat != "none" and self.due_date is None:
+            raise ValueError("a repeating task needs a due date")
+        if any(d not in range(7) for d in self.weekdays):
+            raise ValueError("weekdays must be 0 (Mon) to 6 (Sun)")
+        if self.repeat == "weekly" and not self.weekdays:
+            raise ValueError("pick at least one day of the week")
+        if self.repeat != "weekly":
+            self.weekdays = []
+        return self
+
+
+class TaskOut(TaskIn):
+    id: int
+    done: bool
+    done_at: dt.datetime | None

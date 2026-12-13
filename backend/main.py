@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException
 import clock
 import db
 import events_api
+import tasks_api
 import weather
 from auth import require_api_key
 from formality import Level, get_today_formality
@@ -97,3 +98,4 @@ def laundry_done():
 
 app.include_router(api)
 app.include_router(events_api.router)
+app.include_router(tasks_api.router)
