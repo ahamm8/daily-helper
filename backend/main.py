@@ -12,7 +12,7 @@ import plan_api
 import planning
 import settings_store
 import tasks_db
-from agenda import build_day
+from agenda import build_day, build_week
 import events_api
 import tasks_api
 import weather
@@ -20,7 +20,7 @@ from auth import require_api_key
 from formality import Level, get_today_formality
 from picker import LAUNDRY_TYPES, rank_outfits
 from brief import DETAIL_DAYS, build_brief, send_time
-from schemas import BriefsOut, DayOut, ItemIn, ItemOut, OutfitResponse, SettingsIn, WeatherOut, WearRequest
+from schemas import BriefsOut, DayOut, WeekOut, ItemIn, ItemOut, OutfitResponse, SettingsIn, WeatherOut, WearRequest
 
 
 @asynccontextmanager
@@ -153,6 +153,16 @@ def get_day(day: date | None = None, refresh: bool = False):
     result = build_day(day, events_db.list_events(day, day), tasks_db.list_tasks(), now)
     result["plan"] = planning.plan_for(day, now)
     return result
+
+
+@api.get("/week", response_model=WeekOut)
+def get_week(start: date | None = None):
+    gsync.sync_if_due()
+    tasks_db.roll_missed_routines(clock.today())
+    start = start or clock.today()
+    monday = start - timedelta(days=start.weekday())
+    events = events_db.list_events(monday, monday + timedelta(days=6))
+    return build_week(monday, events, tasks_db.list_tasks(), settings_store.load(), clock.now())
 
 
 app.include_router(api)

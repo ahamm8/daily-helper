@@ -157,6 +157,7 @@ class TaskOut(TaskIn):
 
 class DayTask(TaskOut):
     overdue: bool
+    preview: bool = False
 
 
 
@@ -215,3 +216,18 @@ class BriefOut(BaseModel):
 class BriefsOut(BaseModel):
     enabled: bool
     briefs: list[BriefOut]
+
+
+class WeekDayOut(BaseModel):
+    date: dt.date
+    past: bool
+    all_day: list[EventOut]
+    timed: list[EventOut]
+    tasks: list[DayTask]
+    task_min: int
+    free_min: int | None
+
+
+class WeekOut(BaseModel):
+    start: dt.date
+    days: list[WeekDayOut]
