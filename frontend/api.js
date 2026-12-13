@@ -9,7 +9,9 @@ async function request(path, options = {}) {
   try {
     response = await fetch(BACKEND_URL + path, {
       ...options,
-      headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
+      headers: options.body instanceof FormData
+        ? { 'X-API-Key': API_KEY }
+        : { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
       signal: controller.signal,
     });
   } catch {
@@ -58,3 +60,10 @@ export const saveSettings = (settings) => request('/settings', send('PUT', setti
 export const lockPlan = (dateStr) => request(`/plan/lock?day=${dateStr}`, send('POST'));
 export const getBriefs = () => request('/brief');
 export const getWeek = (startStr) => request(`/week?start=${startStr}`);
+
+export function uploadPhoto(itemId, uri) {
+  const form = new FormData();
+  form.append('file', { uri, name: 'photo.jpg', type: 'image/jpeg' });
+  return request(`/items/${itemId}/photo`, { method: 'POST', body: form });
+}
+export const deletePhoto = (itemId) => request(`/items/${itemId}/photo`, send('DELETE'));

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import ItemForm from '../components/ItemForm';
 import * as api from '../api';
 import { COLOR_SWATCHES, theme } from '../constants';
@@ -22,20 +22,25 @@ export default function WardrobeScreen() {
     load();
   }, []);
 
-  async function save(fields) {
+  async function save(fields, photo) {
+    let saved;
     try {
-      if (editing) {
-        await api.updateItem(editing.id, { ...fields, last_worn: editing.last_worn, clean: editing.clean });
-        setEditing(null);
-      } else {
-        await api.addItem(fields);
-      }
-      await load();
-      return true;
+      saved = editing
+        ? await api.updateItem(editing.id, { ...fields, last_worn: editing.last_worn, clean: editing.clean })
+        : await api.addItem(fields);
     } catch (e) {
       Alert.alert('Could not save', e.message);
       return false;
     }
+    try {
+      if (photo.change === 'new') await api.uploadPhoto(saved.id, photo.uri);
+      if (photo.change === 'remove') await api.deletePhoto(saved.id);
+    } catch (e) {
+      Alert.alert('Saved, but the photo did not update', e.message);
+    }
+    setEditing(null);
+    await load();
+    return true;
   }
 
   function confirmDelete() {
@@ -107,7 +112,11 @@ function ItemRow({ item, onPress }) {
   if (!item.clean) details.push('in laundry');
   return (
     <Pressable style={styles.row} onPress={onPress}>
-      <View style={[styles.swatch, { backgroundColor: COLOR_SWATCHES[item.color] }]} />
+      {item.photo_url ? (
+        <Image source={{ uri: item.photo_url }} style={styles.thumb} />
+      ) : (
+        <View style={[styles.swatch, { backgroundColor: COLOR_SWATCHES[item.color] }]} />
+      )}
       <View style={styles.rowText}>
         <Text style={styles.name}>{item.name}</Text>
         <Text style={styles.muted}>{details.join(' · ')}</Text>
@@ -136,7 +145,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.border,
   },
-  swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: theme.border },
+  swatch: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: theme.border, marginHorizontal: 11 },
+  thumb: { width: 44, height: 44, borderRadius: 8 },
   rowText: { flex: 1 },
   name: { fontSize: 16, color: theme.text },
   muted: { color: theme.muted },

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Chips from './Chips';
 import { COLORS, TYPES, theme } from '../constants';
+import { pickPhoto } from '../photos';
 
 const LEVELS_1_TO_5 = [1, 2, 3, 4, 5];
 
@@ -12,10 +13,23 @@ export default function ItemForm({ item, onSubmit, onCancel, onDelete }) {
   const [warmth, setWarmth] = useState(item?.warmth ?? 3);
   const [formality, setFormality] = useState(item?.formality ?? 2);
   const [rainOk, setRainOk] = useState(item?.rain_ok ?? false);
+  const [photo, setPhoto] = useState({ uri: item?.photo_url ?? null, change: null });
+
+  async function choose(source) {
+    try {
+      const uri = await pickPhoto(source);
+      if (uri) setPhoto({ uri, change: 'new' });
+    } catch (e) {
+      Alert.alert('Could not get photo', e.message);
+    }
+  }
 
   async function submit() {
-    const saved = await onSubmit({ name: name.trim(), type, color, warmth, formality, rain_ok: rainOk });
-    if (saved && !item) setName('');
+    const saved = await onSubmit({ name: name.trim(), type, color, warmth, formality, rain_ok: rainOk }, photo);
+    if (saved && !item) {
+      setName('');
+      setPhoto({ uri: null, change: null });
+    }
   }
 
   return (
@@ -28,6 +42,28 @@ export default function ItemForm({ item, onSubmit, onCancel, onDelete }) {
         onChangeText={setName}
         returnKeyType="done"
       />
+      <View style={styles.photoRow}>
+        {photo.uri ? (
+          <Image source={{ uri: photo.uri }} style={styles.photo} />
+        ) : (
+          <View style={[styles.photo, styles.noPhoto]}>
+            <Text style={styles.noPhotoText}>No photo</Text>
+          </View>
+        )}
+        <View style={styles.photoButtons}>
+          <Pressable onPress={() => choose('camera')}>
+            <Text style={styles.photoLink}>Take photo</Text>
+          </Pressable>
+          <Pressable onPress={() => choose('library')}>
+            <Text style={styles.photoLink}>Choose photo</Text>
+          </Pressable>
+          {photo.uri && (
+            <Pressable onPress={() => setPhoto({ uri: null, change: 'remove' })}>
+              <Text style={styles.photoRemove}>Remove photo</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
       <Field label="Type"><Chips options={TYPES} value={type} onChange={setType} /></Field>
       <Field label="Color"><Chips options={COLORS} value={color} onChange={setColor} /></Field>
       <Field label="Warmth (1 = light, 5 = heavy)">
@@ -74,6 +110,13 @@ function Button({ label, onPress, disabled, primary, danger }) {
 }
 
 const styles = StyleSheet.create({
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  photo: { width: 84, height: 84, borderRadius: 10 },
+  noPhoto: { backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' },
+  noPhotoText: { color: theme.muted, fontSize: 12 },
+  photoButtons: { gap: 8 },
+  photoLink: { color: theme.accent, fontSize: 16, fontWeight: '600' },
+  photoRemove: { color: '#e03131', fontSize: 15 },
   card: { backgroundColor: theme.card, borderRadius: 12, padding: 16, margin: 16, gap: 12 },
   title: { fontSize: 20, fontWeight: '700', color: theme.text },
   input: {
