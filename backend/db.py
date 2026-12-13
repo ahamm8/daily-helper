@@ -25,6 +25,7 @@ items = Table(
     Column("rain_ok", Boolean, nullable=False, default=False),
     Column("last_worn", Date),
     Column("clean", Boolean, nullable=False, default=True),
+    Column("photo_path", String(255)),
     CheckConstraint("type IN ('top', 'bottom', 'outerwear', 'shoes')", name="items_type_valid"),
     CheckConstraint("warmth BETWEEN 1 AND 5", name="items_warmth_range"),
     CheckConstraint("formality BETWEEN 1 AND 5", name="items_formality_range"),
@@ -104,6 +105,7 @@ MIGRATIONS = [
     ("all", "ALTER TABLE event_series ADD COLUMN google_id VARCHAR(255)"),
     ("postgresql", "ALTER TABLE event_series ALTER COLUMN until DROP NOT NULL"),
     ("all", "ALTER TABLE events ADD COLUMN task_id INTEGER"),
+    ("all", "ALTER TABLE items ADD COLUMN photo_path VARCHAR(255)"),
 ]
 
 engine = None
@@ -169,6 +171,11 @@ def delete_item(item_id: int) -> bool:
     with engine.begin() as conn:
         result = conn.execute(delete(items).where(items.c.id == item_id))
     return result.rowcount > 0
+
+
+def set_photo(item_id: int, path: str | None) -> None:
+    with engine.begin() as conn:
+        conn.execute(update(items).where(items.c.id == item_id).values(photo_path=path))
 
 
 def mark_worn(item_ids: list[int], today: date, laundry_types: set[str]) -> int:

@@ -27,6 +27,7 @@ class Item:
     rain_ok: bool
     last_worn: date | None = None
     clean: bool = True
+    photo_path: str | None = None
 
 
 @dataclass

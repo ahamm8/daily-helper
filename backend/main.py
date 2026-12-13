@@ -9,6 +9,8 @@ import events_db
 import google_api
 import gsync
 import plan_api
+import photo_store
+import photos_api
 import planning
 import settings_store
 import tasks_db
@@ -41,12 +43,12 @@ def health_check():
 
 @api.get("/items", response_model=list[ItemOut])
 def list_items():
-    return db.list_items()
+    return photo_store.with_links(db.list_items())
 
 
 @api.post("/items", response_model=ItemOut, status_code=201)
 def add_item(item: ItemIn):
-    return db.add_item(item.model_dump())
+    return photo_store.with_link(db.add_item(item.model_dump()))
 
 
 @api.put("/items/{item_id}", response_model=ItemOut)
@@ -54,13 +56,15 @@ def update_item(item_id: int, item: ItemIn):
     updated = db.update_item(item_id, item.model_dump())
     if updated is None:
         raise HTTPException(404, "Item not found")
-    return updated
+    return photo_store.with_link(updated)
 
 
 @api.delete("/items/{item_id}", status_code=204)
 def delete_item(item_id: int):
-    if not db.delete_item(item_id):
+    item = db.get_item(item_id)
+    if item is None or not db.delete_item(item_id):
         raise HTTPException(404, "Item not found")
+    photo_store.remove_quietly(item.photo_path)
 
 
 def today_weather():
@@ -86,6 +90,7 @@ def get_outfit(formality: Level | None = None, rank: int = 0):
     total = len(result.outfits)
     rank = rank % total if total else 0
     best = result.outfits[rank] if total else None
+    picks = best.picks if best else []
     return {
         "weather": w,
         "formality": level,
@@ -93,9 +98,9 @@ def get_outfit(formality: Level | None = None, rank: int = 0):
         "rank": rank,
         "total": total,
         "score": best.score if best else None,
-        "picks": best.picks if best else [],
+        "picks": [{"item": item, "reason": p.reason} for item, p in zip(photo_store.with_links([p.item for p in picks]), picks)],
         "notes": result.notes,
-        "worn_today": [i for i in items if i.last_worn == today],
+        "worn_today": photo_store.with_links([i for i in items if i.last_worn == today]),
     }
 
 
@@ -166,6 +171,7 @@ def get_week(start: date | None = None):
 
 
 app.include_router(api)
+app.include_router(photos_api.router)
 app.include_router(events_api.router)
 app.include_router(tasks_api.router)
 app.include_router(plan_api.router)

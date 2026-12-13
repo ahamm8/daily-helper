@@ -29,6 +29,7 @@ class ItemIn(BaseModel):
 
 class ItemOut(ItemIn):
     id: int
+    photo_url: str | None = None
 
 
 class WearRequest(BaseModel):
