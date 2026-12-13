@@ -156,11 +156,6 @@ class DayTask(TaskOut):
     overdue: bool
 
 
-class DayOut(BaseModel):
-    date: dt.date
-    all_day: list[EventOut]
-    timed: list[EventOut]
-    tasks: list[DayTask]
 
 
 class SettingsIn(BaseModel):
@@ -173,3 +168,32 @@ class SettingsIn(BaseModel):
         if self.work_end <= self.work_start:
             raise ValueError("working hours must end after they start")
         return self
+
+
+class PlanBlockOut(BaseModel):
+    task_id: int
+    title: str
+    start: dt.datetime
+    end: dt.datetime
+    part: int
+    parts: int
+
+
+class UnplannedOut(BaseModel):
+    task_id: int
+    title: str
+    minutes: int
+    reason: str
+
+
+class PlanOut(BaseModel):
+    blocks: list[PlanBlockOut]
+    unplanned: list[UnplannedOut]
+
+
+class DayOut(BaseModel):
+    date: dt.date
+    all_day: list[EventOut]
+    timed: list[EventOut]
+    tasks: list[DayTask]
+    plan: PlanOut | None

@@ -9,6 +9,7 @@ import db
 import events_db
 import google_api
 import gsync
+import planning
 import settings_store
 import tasks_db
 from agenda import build_day
@@ -124,7 +125,10 @@ def put_settings(body: SettingsIn):
 def get_day(day: date | None = None, refresh: bool = False):
     gsync.sync_if_due(force=refresh)
     day = day or clock.today()
-    return build_day(day, events_db.list_events(day, day), tasks_db.list_tasks(), clock.now())
+    now = clock.now()
+    result = build_day(day, events_db.list_events(day, day), tasks_db.list_tasks(), now)
+    result["plan"] = planning.plan_for(day, now)
+    return result
 
 
 app.include_router(api)
