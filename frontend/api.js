@@ -47,3 +47,7 @@ export const updateTask = (id, task) => request(`/tasks/${id}`, send('PUT', task
 export const deleteTask = (id) => request(`/tasks/${id}`, send('DELETE'));
 export const completeTask = (id) => request(`/tasks/${id}/complete`, send('POST'));
 export const reopenTask = (id) => request(`/tasks/${id}/reopen`, send('POST'));
+
+export const googleStatus = () => request('/google/status');
+export const googleConnect = () => request('/google/connect', send('POST'));
+export const googleDisconnect = () => request('/google/disconnect', send('POST'));

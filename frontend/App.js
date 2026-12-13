@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import PlannerScreen from './screens/PlannerScreen';
+import SettingsScreen from './screens/SettingsScreen';
 import TodayScreen from './screens/TodayScreen';
 import WardrobeScreen from './screens/WardrobeScreen';
 import { theme } from './constants';
@@ -11,6 +12,7 @@ const TABS = [
   { key: 'today', label: 'Today' },
   { key: 'planner', label: 'Planner' },
   { key: 'wardrobe', label: 'Wardrobe' },
+  { key: 'settings', label: 'Settings' },
 ];
 
 export default function App() {
@@ -23,6 +25,7 @@ export default function App() {
           {tab === 'today' && <TodayScreen />}
           {tab === 'planner' && <PlannerScreen />}
           {tab === 'wardrobe' && <WardrobeScreen />}
+          {tab === 'settings' && <SettingsScreen />}
         </View>
         <View style={styles.tabBar}>
           {TABS.map(({ key, label }) => (
