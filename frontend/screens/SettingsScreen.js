@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as api from '../api';
 import Chips from '../components/Chips';
 import { timeOn, toTimeStr } from '../dates';
+import { syncMorningNotifications } from '../notifications';
 import { theme } from '../constants';
 
 export default function SettingsScreen() {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
   const [hours, setHours] = useState(null);
+  const [notifyStatus, setNotifyStatus] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -44,6 +46,9 @@ export default function SettingsScreen() {
     setHours(next);
     try {
       setHours(await api.saveSettings(next));
+      if (Object.keys(changes).some((k) => k.startsWith('notify'))) {
+        setNotifyStatus(await syncMorningNotifications());
+      }
     } catch (e) {
       Alert.alert('Could not save', e.message);
       load();
@@ -110,6 +115,28 @@ export default function SettingsScreen() {
             value={hours.buffer_min}
             onChange={(m) => saveHours({ buffer_min: m })}
           />
+        </View>
+      )}
+
+      {hours && (
+        <View style={styles.card}>
+          <Text style={styles.heading}>Morning summary</Text>
+          <View style={styles.row}>
+            <Text style={styles.label}>Notify me</Text>
+            <Switch value={hours.notify_on} onValueChange={(on) => saveHours({ notify_on: on })} />
+          </View>
+          {hours.notify_on && (
+            <>
+              <TimeRow label="Mon – Thu" value={hours.notify_mon_thu} onChange={(t) => saveHours({ notify_mon_thu: t })} />
+              <TimeRow label="Fri – Sun" value={hours.notify_fri_sun} onChange={(t) => saveHours({ notify_fri_sun: t })} />
+            </>
+          )}
+          <Text style={styles.muted}>
+            Weather, your first event, and your to-do count. Updated each time you open the app.
+          </Text>
+          {notifyStatus === 'denied' && (
+            <Text style={styles.error}>Notifications are blocked. Allow them for Expo Go in the iPhone Settings app.</Text>
+          )}
         </View>
       )}
     </ScrollView>

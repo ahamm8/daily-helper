@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import PlannerScreen from './screens/PlannerScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import TodayScreen from './screens/TodayScreen';
 import WardrobeScreen from './screens/WardrobeScreen';
 import { theme } from './constants';
+import { syncMorningNotifications } from './notifications';
+
+const syncQuietly = () => syncMorningNotifications().catch(() => {});
 
 const TABS = [
   { key: 'today', label: 'Today' },
@@ -17,6 +20,14 @@ const TABS = [
 
 export default function App() {
   const [tab, setTab] = useState('today');
+
+  useEffect(() => {
+    syncQuietly();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncQuietly();
+    });
+    return () => subscription.remove();
+  }, []);
 
   return (
     <SafeAreaProvider>

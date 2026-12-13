@@ -56,3 +56,4 @@ export const googleDisconnect = () => request('/google/disconnect', send('POST')
 export const getSettings = () => request('/settings');
 export const saveSettings = (settings) => request('/settings', send('PUT', settings));
 export const lockPlan = (dateStr) => request(`/plan/lock?day=${dateStr}`, send('POST'));
+export const getBriefs = () => request('/brief');
