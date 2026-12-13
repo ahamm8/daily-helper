@@ -53,3 +53,8 @@ def from_google(event: dict) -> list[dict]:
         "start_time": starts.time().replace(second=0, microsecond=0),
         "end_time": ends.time().replace(second=0, microsecond=0) if ends.date() == starts.date() else END_OF_DAY,
     }]
+
+
+def start_date_of(event: dict) -> date:
+    start = event["start"]
+    return date.fromisoformat(start["date"]) if "date" in start else local_datetime(start["dateTime"]).date()

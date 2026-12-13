@@ -8,6 +8,7 @@ import clock
 import db
 import events_db
 import google_api
+import gsync
 import tasks_db
 from agenda import build_day
 import events_api
@@ -102,7 +103,8 @@ def laundry_done():
 
 
 @api.get("/day", response_model=DayOut)
-def get_day(day: date | None = None):
+def get_day(day: date | None = None, refresh: bool = False):
+    gsync.sync_if_due(force=refresh)
     day = day or clock.today()
     return build_day(day, events_db.list_events(day, day), tasks_db.list_tasks(), clock.now())
 

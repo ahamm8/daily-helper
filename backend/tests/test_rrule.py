@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from rrule import from_rrule, to_rrule
+from rrule import from_rrule, to_rrule, with_until
 
 MAY_4 = date(2027, 5, 4)
 JAN_12 = date(2027, 1, 12)  # Tuesday
@@ -65,3 +65,10 @@ def test_rules_we_cannot_express_are_custom(line):
 
 def test_custom_still_reports_until():
     assert from_rrule(["RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270504"], JAN_12) == ("custom", [], MAY_4)
+
+
+def test_with_until_replaces_end_and_drops_count():
+    rule = ["EXDATE:20270119", "RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=10;BYDAY=TU"]
+    assert with_until(rule, date(2027, 2, 1), all_day=True) == [
+        "EXDATE:20270119", "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;UNTIL=20270201"
+    ]

@@ -62,3 +62,13 @@ def from_rrule(recurrence: list[str], start: date) -> tuple[str, list[int], date
             return "weekdays", [], until
         return "weekly", days, until
     return "custom", [], until
+
+
+def with_until(recurrence: list[str], until: date, all_day: bool) -> list[str]:
+    result = []
+    for line in recurrence:
+        if line.startswith("RRULE:"):
+            parts = [p for p in line[len("RRULE:"):].split(";") if not p.startswith(("UNTIL=", "COUNT="))]
+            line = "RRULE:" + ";".join(parts + ["UNTIL=" + format_until(until, all_day)])
+        result.append(line)
+    return result

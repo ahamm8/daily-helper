@@ -57,6 +57,7 @@ class OutfitResponse(BaseModel):
 
 
 Repeat = Literal["none", "daily", "weekdays", "weekly", "monthly"]
+EventRepeat = Literal["none", "daily", "weekdays", "weekly", "monthly", "custom"]
 Scope = Literal["this", "following", "all"]
 
 
@@ -68,7 +69,7 @@ class EventIn(BaseModel):
     end_time: dt.time | None = None
     category: str = Field(default="", max_length=30)
     notes: str = ""
-    repeat: Repeat = "none"
+    repeat: EventRepeat = "none"
     weekdays: list[int] = []
     until: dt.date | None = None
 
@@ -82,12 +83,20 @@ class EventIn(BaseModel):
             raise ValueError("end time must be after start time")
         if any(d not in range(7) for d in self.weekdays):
             raise ValueError("weekdays must be 0 (Mon) to 6 (Sun)")
-        if self.repeat != "weekly":
+        if self.repeat not in ("weekly", "custom"):
             self.weekdays = []
         if self.repeat == "none":
             self.until = None
-        check_series(self.date, self.repeat, self.until, self.weekdays)
+        if self.repeat == "weekly" and not self.weekdays:
+            raise ValueError("pick at least one day of the week")
+        if self.until is not None and self.until < self.date:
+            raise ValueError("end date is before the start date")
         return self
+
+    def check_new_series(self):
+        if self.repeat == "custom":
+            raise ValueError("custom repeat patterns can only be set in Google Calendar")
+        check_series(self.date, self.repeat, self.until, self.weekdays)
 
 
 class EventOut(BaseModel):
@@ -100,7 +109,7 @@ class EventOut(BaseModel):
     title: str
     category: str
     notes: str
-    repeat: Repeat
+    repeat: EventRepeat
     weekdays: list[int]
     until: dt.date | None
 

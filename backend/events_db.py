@@ -9,7 +9,11 @@ from recurrence import occurrence_dates
 EVENT_FIELDS = ("date", "all_day", "start_time", "end_time", "title", "category", "notes")
 
 EVENT_QUERY = select(
-    events, event_series.c.repeat, event_series.c.weekdays, event_series.c.until
+    events,
+    event_series.c.repeat,
+    event_series.c.weekdays,
+    event_series.c.until,
+    event_series.c.start_date.label("series_start"),
 ).select_from(events.outerjoin(event_series, events.c.series_id == event_series.c.id))
 
 
@@ -128,3 +132,9 @@ def delete_event(event_id: int, scope: str) -> bool:
         else:
             delete_series(conn, series_id)
         return True
+
+
+def events_for_google_id(google_id: str) -> list[dict]:
+    query = EVENT_QUERY.where((events.c.google_id == google_id) | (events.c.google_series_id == google_id))
+    with db.engine.connect() as conn:
+        return [to_out(r) for r in conn.execute(query.order_by(events.c.date)).mappings()]
