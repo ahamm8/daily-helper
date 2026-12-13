@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from picker import Item, Weather, body_warmth_target, outerwear_warmth_target, rank_outfits
+from picker import EMPTY_WARDROBE, Item, Weather, body_warmth_target, outerwear_warmth_target, rank_outfits
 
 TODAY = date(2026, 12, 12)
 MILD = Weather(high_f=74, low_f=62, precip_pct=10)  # avg 68 -> warmth 3, no jacket
@@ -159,3 +159,8 @@ def test_ranking_is_sorted_and_deterministic():
     assert len(first.outfits) == 4
     assert [o.score for o in second.outfits] == scores
     assert best_ids(first) == {1, 2, 3}
+
+
+def test_empty_wardrobe_has_one_clear_note():
+    result = rank_outfits([], Weather(70, 55, 0), "casual", date(2027, 1, 12))
+    assert result.outfits == [] and result.notes == [EMPTY_WARDROBE]

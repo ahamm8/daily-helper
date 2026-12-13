@@ -129,7 +129,12 @@ def item_reason(item, ctx) -> str:
     return " · ".join(parts)
 
 
+EMPTY_WARDROBE = "Your wardrobe is empty. Add clothes in the Wardrobe tab to get outfit picks."
+
+
 def rank_outfits(items: list[Item], weather: Weather, level: str, today: date) -> Result:
+    if not items:
+        return Result([], [EMPTY_WARDROBE])
     avg = (weather.high_f + weather.low_f) / 2
     rain_likely = weather.precip_pct >= RAIN_LIKELY_PCT
     formality_target = FORMALITY_TARGETS[level]
