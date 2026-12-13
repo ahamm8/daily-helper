@@ -126,6 +126,10 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
     }
   }
 
+  function finish() {
+    run(() => api.completeTask(item.id));
+  }
+
   async function remove() {
     if (isEvent) {
       const scope = isSeries ? await askScope('Delete') : 'this';
@@ -196,6 +200,12 @@ export default function PlanSheet({ kind: initialKind, item, defaultDate, onClos
             <TextInput style={[styles.input, styles.notes]} placeholder="Notes" value={notes} onChangeText={setNotes} multiline />
           </View>
 
+          {item && !isEvent && (
+            <Pressable onPress={finish} style={styles.deleteButton} disabled={saving}>
+              <Text style={styles.finishText}>{item.repeat === 'none' ? 'Mark done' : 'Mark done (moves to next due date)'}</Text>
+            </Pressable>
+          )}
+
           {item && (
             <Pressable onPress={remove} style={styles.deleteButton} disabled={saving}>
               <Text style={styles.deleteText}>Delete {kind}</Text>
@@ -263,6 +273,7 @@ const styles = StyleSheet.create({
   notes: { minHeight: 70, textAlignVertical: 'top' },
   deleteButton: { alignItems: 'center', padding: 14, backgroundColor: theme.card, borderRadius: 12 },
   deleteText: { color: '#e03131', fontSize: 16, fontWeight: '600' },
+  finishText: { color: '#2a8a3a', fontSize: 16, fontWeight: '600' },
   footer: {
     paddingHorizontal: 16,
     paddingTop: 12,

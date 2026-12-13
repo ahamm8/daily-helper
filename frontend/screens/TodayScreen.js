@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Chips from '../components/Chips';
 import OutfitCard from '../components/OutfitCard';
+import TodoCard from '../components/TodoCard';
 import * as api from '../api';
 import { LEVEL_LABELS, LEVELS, theme } from '../constants';
 
@@ -12,6 +13,7 @@ export default function TodayScreen() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [worn, setWorn] = useState(false);
+  const [todoKey, setTodoKey] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -49,7 +51,15 @@ export default function TodayScreen() {
   return (
     <ScrollView
       contentContainerStyle={styles.container}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={loading}
+          onRefresh={() => {
+            setTodoKey((k) => k + 1);
+            load();
+          }}
+        />
+      }
     >
       <Text style={styles.title}>Today</Text>
 
@@ -97,6 +107,8 @@ export default function TodayScreen() {
           )}
         </>
       )}
+
+      <TodoCard refreshKey={todoKey} />
     </ScrollView>
   );
 }
