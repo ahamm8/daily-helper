@@ -87,6 +87,13 @@ google_auth = Table(
     Column("sync_error", Text),
 )
 
+settings = Table(
+    "settings",
+    metadata,
+    Column("key", String(40), primary_key=True),
+    Column("value", String(100), nullable=False),
+)
+
 schema_version = Table("schema_version", metadata, Column("version", Integer, nullable=False))
 
 MIGRATIONS = [

@@ -161,3 +161,15 @@ class DayOut(BaseModel):
     all_day: list[EventOut]
     timed: list[EventOut]
     tasks: list[DayTask]
+
+
+class SettingsIn(BaseModel):
+    work_start: dt.time
+    work_end: dt.time
+    buffer_min: int = Field(ge=0, le=60)
+
+    @model_validator(mode="after")
+    def check_hours(self):
+        if self.work_end <= self.work_start:
+            raise ValueError("working hours must end after they start")
+        return self

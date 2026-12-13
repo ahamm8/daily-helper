@@ -9,6 +9,7 @@ import db
 import events_db
 import google_api
 import gsync
+import settings_store
 import tasks_db
 from agenda import build_day
 import events_api
@@ -17,7 +18,7 @@ import weather
 from auth import require_api_key
 from formality import Level, get_today_formality
 from picker import LAUNDRY_TYPES, rank_outfits
-from schemas import DayOut, ItemIn, ItemOut, OutfitResponse, WeatherOut, WearRequest
+from schemas import DayOut, ItemIn, ItemOut, OutfitResponse, SettingsIn, WeatherOut, WearRequest
 
 
 @asynccontextmanager
@@ -103,6 +104,20 @@ def wear_outfit(request: WearRequest):
 @api.post("/laundry")
 def laundry_done():
     return {"cleaned": db.do_laundry()}
+
+
+def settings_out(settings):
+    return {"work_start": settings.work_start, "work_end": settings.work_end, "buffer_min": settings.buffer_min}
+
+
+@api.get("/settings", response_model=SettingsIn)
+def get_settings():
+    return settings_out(settings_store.load())
+
+
+@api.put("/settings", response_model=SettingsIn)
+def put_settings(body: SettingsIn):
+    return settings_out(settings_store.save(body.model_dump()))
 
 
 @api.get("/day", response_model=DayOut)
