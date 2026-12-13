@@ -49,6 +49,7 @@ class PickOut(BaseModel):
 class OutfitResponse(BaseModel):
     weather: WeatherOut
     formality: str
+    formality_reason: str
     rank: int
     total: int
     score: float | None

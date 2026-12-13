@@ -74,15 +74,18 @@ def get_weather():
 
 @api.get("/outfit", response_model=OutfitResponse)
 def get_outfit(formality: Level | None = None, rank: int = 0):
-    level = get_today_formality(formality)
+    gsync.sync_if_due()
+    today = clock.today()
+    level, reason = get_today_formality(formality, events_db.list_events(today, today))
     w = today_weather()
-    result = rank_outfits(db.list_items(), w, level, clock.today())
+    result = rank_outfits(db.list_items(), w, level, today)
     total = len(result.outfits)
     rank = rank % total if total else 0
     best = result.outfits[rank] if total else None
     return {
         "weather": w,
         "formality": level,
+        "formality_reason": reason,
         "rank": rank,
         "total": total,
         "score": best.score if best else None,
