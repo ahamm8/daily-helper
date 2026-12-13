@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException
 import clock
 import db
 import events_db
+import google_api
 import tasks_db
 from agenda import build_day
 import events_api
@@ -109,3 +110,5 @@ def get_day(day: date | None = None):
 app.include_router(api)
 app.include_router(events_api.router)
 app.include_router(tasks_api.router)
+app.include_router(google_api.protected)
+app.include_router(google_api.public)
