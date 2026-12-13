@@ -4,7 +4,7 @@ from sqlalchemy import delete, insert, select, update
 
 import db
 from db import tasks
-from recurrence import next_due
+from recurrence import catch_up, next_due
 
 
 def to_out(row) -> dict:
@@ -64,3 +64,13 @@ def reopen_task(task_id: int) -> dict | None:
     with db.engine.begin() as conn:
         result = conn.execute(update(tasks).where(tasks.c.id == task_id).values(done=False, done_at=None))
     return get_task(task_id) if result.rowcount else None
+
+
+def roll_missed_routines(today: date) -> int:
+    query = select(tasks).where(tasks.c.done.is_(False), tasks.c.repeat != "none", tasks.c.due_date < today)
+    with db.engine.begin() as conn:
+        missed = [to_out(r) for r in conn.execute(query).mappings()]
+        for task in missed:
+            new_due = catch_up(task["due_date"], task["repeat"], task["weekdays"], today)
+            conn.execute(update(tasks).where(tasks.c.id == task["id"]).values(due_date=new_due))
+    return len(missed)

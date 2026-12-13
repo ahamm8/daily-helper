@@ -62,3 +62,9 @@ def first_occurrence(start: date, repeat: str, weekdays: list[int]) -> date:
             return day
         day += timedelta(days=1)
     return start
+
+
+def catch_up(due: date, repeat: str, weekdays: list[int], today: date) -> date:
+    if repeat == "none" or due >= today:
+        return due
+    return next_due(due, repeat, weekdays, completed_on=today - timedelta(days=1))

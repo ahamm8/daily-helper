@@ -81,7 +81,8 @@ def get_outfit(formality: Level | None = None, rank: int = 0):
     today = clock.today()
     level, reason = get_today_formality(formality, events_db.list_events(today, today))
     w = today_weather()
-    result = rank_outfits(db.list_items(), w, level, today)
+    items = db.list_items()
+    result = rank_outfits(items, w, level, today)
     total = len(result.outfits)
     rank = rank % total if total else 0
     best = result.outfits[rank] if total else None
@@ -94,6 +95,7 @@ def get_outfit(formality: Level | None = None, rank: int = 0):
         "score": best.score if best else None,
         "picks": best.picks if best else [],
         "notes": result.notes,
+        "worn_today": [i for i in items if i.last_worn == today],
     }
 
 
@@ -125,6 +127,7 @@ def put_settings(body: SettingsIn):
 @api.get("/day", response_model=DayOut)
 def get_day(day: date | None = None, refresh: bool = False):
     gsync.sync_if_due(force=refresh)
+    tasks_db.roll_missed_routines(clock.today())
     day = day or clock.today()
     now = clock.now()
     result = build_day(day, events_db.list_events(day, day), tasks_db.list_tasks(), now)

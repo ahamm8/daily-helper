@@ -55,6 +55,7 @@ class OutfitResponse(BaseModel):
     score: float | None
     picks: list[PickOut]
     notes: list[str]
+    worn_today: list[ItemOut]
 
 
 Repeat = Literal["none", "daily", "weekdays", "weekly", "monthly"]

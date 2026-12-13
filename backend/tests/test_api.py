@@ -104,3 +104,11 @@ def test_api_key_required_when_set(client, monkeypatch):
     assert client.get("/items").status_code == 401
     assert client.get("/items", headers={"X-API-Key": "wrong"}).status_code == 401
     assert client.get("/items", headers={"X-API-Key": "secret"}).status_code == 200
+
+
+def test_outfit_reports_what_was_worn_today(client, mild):
+    shirt = add(client, name="Grey tee")
+    assert client.get("/outfit").json()["worn_today"] == []
+    client.post("/outfit/wear", json={"item_ids": [shirt]})
+    worn = client.get("/outfit").json()["worn_today"]
+    assert [i["name"] for i in worn] == ["Grey tee"]

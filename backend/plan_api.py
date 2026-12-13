@@ -6,6 +6,7 @@ import clock
 import events_db
 import gsync
 import planning
+import tasks_db
 from auth import require_api_key
 from google_client import GoogleAuthExpired, GoogleError
 
@@ -31,6 +32,7 @@ def block_event(block) -> dict:
 
 @router.post("/lock")
 def lock_plan(day: date):
+    tasks_db.roll_missed_routines(clock.today())
     plan = planning.plan_for(day, clock.now())
     if plan is None or not plan.blocks:
         return {"locked": 0}

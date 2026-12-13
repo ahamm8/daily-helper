@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from recurrence import first_occurrence, next_due, occurrence_dates
+from recurrence import catch_up, first_occurrence, next_due, occurrence_dates
 
 MON, TUE, WED, THU, FRI, SAT, SUN = range(7)
 JAN_12 = date(2027, 1, 12)  # a Tuesday
@@ -90,3 +90,11 @@ def test_first_occurrence():
     assert first_occurrence(date(2027, 1, 16), "weekdays", []) == date(2027, 1, 18)
     assert first_occurrence(JAN_12, "weekly", [TUE]) == JAN_12
     assert first_occurrence(JAN_12, "monthly", []) == JAN_12
+
+
+def test_catch_up_moves_missed_routine_to_next_day_on_or_after_today():
+    assert catch_up(date(2027, 1, 11), "daily", [], JAN_12) == JAN_12
+    assert catch_up(date(2027, 1, 11), "weekly", [MON, WED], JAN_12) == date(2027, 1, 13)
+    assert catch_up(date(2027, 1, 4), "weekly", [MON], JAN_12) == date(2027, 1, 18)
+    assert catch_up(date(2027, 1, 11), "none", [], JAN_12) == date(2027, 1, 11)
+    assert catch_up(date(2027, 1, 20), "daily", [], JAN_12) == date(2027, 1, 20)

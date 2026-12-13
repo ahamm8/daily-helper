@@ -20,6 +20,7 @@ def found(task):
 
 @router.get("", response_model=list[TaskOut])
 def list_tasks(include_done: bool = False):
+    tasks_db.roll_missed_routines(clock.today())
     return tasks_db.list_tasks(include_done)
 
 

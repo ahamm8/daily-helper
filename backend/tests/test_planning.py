@@ -113,3 +113,16 @@ def test_finishing_task_clears_blocks_in_google(client, frozen, monkeypatch):
 
 def test_complete_missing_task_is_404(client):
     assert client.post("/tasks/999/complete").status_code == 404
+
+
+def test_missed_routine_drops_but_assignment_stays(client, monkeypatch):
+    now = datetime(2027, 1, 12, 7, 0)
+    monkeypatch.setattr(clock, "now", lambda: now)
+    monkeypatch.setattr(clock, "today", lambda: now.date())
+    client.post("/tasks", json={"title": "Gym", "due_date": "2027-01-11", "repeat": "weekly", "weekdays": [0, 2]})
+    client.post("/tasks", json={"title": "Stretch", "due_date": "2027-01-11", "repeat": "daily"})
+    client.post("/tasks", json={"title": "HW 3", "due_date": "2027-01-11"})
+    today = client.get("/day").json()["tasks"]
+    assert [(t["title"], t["overdue"]) for t in today] == [("HW 3", True), ("Stretch", False)]
+    wednesday = client.get("/day", params={"day": "2027-01-13"}).json()["tasks"]
+    assert [t["title"] for t in wednesday] == ["Gym"]
